@@ -1,0 +1,446 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_python//python:py_test.bzl", "py_test")
+load(":build_type_test.bzl", "build_type_test")
+load(":ll_test.bzl", "ll_test")
+
+build_type_test(
+    name = "build_type_test",
+    target = ":ll_test_api",
+)
+
+ll_test(name = "ll_test")
+
+test_suite(
+    name = "runtime",
+    tests = ["//tests/fixtures/runtime_config:config_test"],
+)
+
+cc_test(
+    name = "aw9523_test",
+    size = "small",
+    srcs = ["aw9523_test.c"],
+    deps = [
+        "//components/aw9523",
+        "//components/i2c:api",
+        "//components/i2c_master",
+    ],
+)
+
+test_suite(
+    name = "uart_driver",
+    tests = [
+        "//components/uart_driver:uart_async_test",
+        "//components/uart_driver:uart_dma_test",
+        "//components/uart_driver:uart_driver_test",
+        "//components/uart_driver:uart_multi_sf32lb52_test",
+        "//components/uart_driver:uart_multi_sf32lb57_test",
+        "//tests/uart:uart_test",
+    ],
+)
+
+py_test(
+    name = "flash_stub_test",
+    size = "small",
+    srcs = ["flash_stub_test.py"],
+    data = [
+        "//components/flash_stub/sf32lb52:firmware",
+        "//components/flash_stub/sf32lb57:firmware",
+    ],
+    deps = ["@rules_python//python/runfiles"],
+)
+
+py_test(
+    name = "products_test",
+    size = "small",
+    srcs = ["products_test.py"],
+    data = [
+        "//:.python-version",
+        "//examples/bare:firmware",
+        "//examples/cpp:firmware",
+        "//examples/direct:firmware",
+        "//examples/dual:firmware",
+        "//examples/ezip:firmware",
+        "//examples/freertos:firmware",
+        "//examples/hello:firmware",
+        "//examples/sf32lb57_lcd:firmware",
+        "//examples/sf32lb57_lcd_async:firmware",
+        "//examples/sf32lb57_lcd_audio:firmware",
+        "//examples/sf32lb57_lcd_coremark:firmware",
+        "//examples/sf32lb57_lcd_dma:firmware",
+        "//examples/sf32lb57_lcd_drivers:firmware",
+        "//examples/sf32lb57_lcd_flash:firmware",
+        "//examples/sf32lb57_lcd_libc:firmware",
+        "//examples/sf32lb57_lcd_lvgl:firmware",
+        "//examples/sf32lb57_lcd_lvgl_dpi:firmware",
+        "//examples/sf32lb57_lcd_memory:firmware",
+        "//examples/sf32lb57_lcd_psram:firmware",
+        "//examples/sf32lb57_lcd_ptm:firmware",
+        "//examples/sf32lb57_lcd_rgb:firmware",
+        "//examples/sf32lb57_lcd_sdcard:firmware",
+        "//examples/sf32lb57_lcd_sht30:firmware",
+        "//examples/sf32lb57_lcd_spi:firmware",
+        "//examples/minimal:firmware",
+        "//examples/mosaico_lvgl:firmware",
+        "//examples/nano:firmware",
+        "//examples/nano_analog:firmware",
+        "//examples/nano_extdma:firmware",
+        "//examples/nano_i2c_async:firmware",
+        "//examples/nano_identity:firmware",
+        "//examples/nano_sht30:firmware",
+        "//examples/nano_timekeeping:firmware",
+        "//examples/pinmux52:firmware",
+        "//examples/rtx:firmware",
+        "//tests/sram/sf32lb57_lcd:firmware",
+        "//tests/sram/sf32lb57_lcd_audio:firmware",
+        "//tests/sram/sf32lb57_lcd_coremark:firmware",
+        "//tests/sram/sf32lb57_lcd_dma:firmware",
+        "//tests/sram/sf32lb57_lcd_lvgl:firmware",
+        "//tests/sram/sf32lb57_lcd_lvgl_dpi:firmware",
+        "//tests/sram/sf32lb57_lcd_psram:firmware",
+        "//tests/sram/sf32lb57_lcd_rgb:firmware",
+        "//tests/sram/sf32lb57_lcd_sdcard:firmware",
+        "//tests/sram/mosaico_lvgl:firmware",
+    ],
+    deps = [
+        "//tools:pack_lib",
+        "@host_deps//pyelftools",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+cc_test(
+    name = "ftab_test",
+    size = "small",
+    srcs = ["ftab_test.c"],
+    args = ["$(rootpath //examples/sf32lb57_lcd_flash:ftab)"],
+    data = ["//examples/sf32lb57_lcd_flash:ftab"],
+    deps = ["//components/ftab"],
+)
+
+py_test(
+    name = "sf32lb57_lcd_boot_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_boot_test.py"],
+    data = ["//examples/sf32lb57_lcd_flash:firmware"],
+    deps = [
+        "//components/ftab:generator",
+        "//tools:pack_lib",
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_dual_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_dual_test.py"],
+    data = [
+        "//examples/dual:firmware",
+        "//tests/sram/sf32lb57_lcd:firmware",
+    ],
+    deps = [
+        "//tools:pack_lib",
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "i2c_test",
+    size = "small",
+    srcs = ["i2c_test.py"],
+    data = [
+        "//tests/i2c/sf32lb52:firmware",
+        "//tests/i2c/sf32lb57:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_test.py"],
+    data = [
+        "//examples/minimal:firmware",
+        "//tests/sram/sf32lb57_lcd:firmware",
+        "//tests/sram/sf32lb57_lcd_psram:firmware",
+        "//tests/sram/sf32lb57_lcd_rgb:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "nano_test",
+    size = "small",
+    srcs = ["nano_test.py"],
+    data = [
+        "//examples/direct:firmware",
+        "//examples/nano:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+cc_test(
+    name = "ble_test",
+    size = "small",
+    srcs = ["ble_test.c"],
+    deps = [
+        "//components/bluetooth:beacon",
+        "//components/hci",
+        "//components/runtime:time",
+        "//components/ble_controller:queue",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_ble_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_ble_test.py"],
+    data = [
+        "//examples/sf32lb57_lcd_ble:firmware",
+        "//examples/sf32lb57_lcd_flash:firmware",
+    ],
+    deps = [
+        "//tools:pack_lib",
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_gatt_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_gatt_test.py"],
+    data = [
+        "//examples/sf32lb57_lcd_ble:firmware",
+        "//examples/sf32lb57_lcd_gatt:firmware",
+        "//tests/sf32lb57_lcd_gatt_bonds:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_mpu_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_mpu_test.py"],
+    data = [
+        "//examples/sf32lb57_lcd_coremark:firmware",
+        "//examples/sf32lb57_lcd_psram:firmware",
+        "//tests/sram/sf32lb57_lcd_psram:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "sf32lb57_lcd_coremark_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_coremark_test.py"],
+    data = [
+        "//examples/sf32lb57_lcd_coremark:firmware",
+        "//examples/mosaico_lvgl:firmware",
+        "//tests/sram/sf32lb57_lcd_coremark:firmware",
+    ],
+    env = select({
+        "//toolchains:use_atfe": {"EXPECTED_COMPILER": "ATfE Clang 23.1.0"},
+        "//conditions:default": {"EXPECTED_COMPILER": "GCC 14.2.1"},
+    }),
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+cc_test(
+    name = "sf32lb57_lcd_shared_bus_test",
+    size = "small",
+    srcs = ["sf32lb57_lcd_shared_bus_test.c"],
+    deps = [
+        "//components/boards/sf32lb57-lcd:i2c",
+        "//components/boards/sf32lb57-lcd:rgb",
+        "//components/i2c:api",
+        "//components/i2c_master",
+        "//components/pinmux:host57",
+        "//components/runtime:time",
+        "//components/sht30",
+    ],
+)
+
+cc_test(
+    name = "i2c_master_test",
+    size = "small",
+    srcs = ["i2c_master_test.c"],
+    deps = [
+        "//components/i2c:api",
+        "//components/i2c_master",
+    ],
+)
+
+test_suite(
+    name = "tca9555",
+    tests = ["//components/tca9555:tca9555_test"],
+)
+
+test_suite(
+    name = "dma",
+    tests = ["//components/dma:dma_test"],
+)
+
+cc_test(
+    name = "psram_pools_test",
+    size = "small",
+    srcs = ["psram_pools_test.c"],
+    deps = [
+        "//components/memory:heap",
+        "//components/mpu:policy",
+        "//components/psram:registry",
+    ],
+)
+
+test_suite(
+    name = "memory",
+    tests = [
+        ":psram_pools_test",
+        "//components/memory:memory_test",
+        "//components/mpu:mpu_test",
+        "//components/psram:psram_test",
+    ],
+)
+
+test_suite(
+    name = "logging",
+    tests = ["//components/log:log_test"],
+)
+
+test_suite(
+    name = "spi",
+    tests = [
+        "//components/boards/sf32lb57-lcd:spi_test",
+        "//components/spi:spi52_test",
+        "//components/spi:spi_test",
+        "//components/spi_master:spi_master52_test",
+        "//components/spi_master:spi_master_test",
+    ],
+)
+
+py_test(
+    name = "pinmux52_test",
+    size = "small",
+    srcs = ["pinmux52_test.py"],
+    data = ["//examples/pinmux52:firmware"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+cc_test(
+    name = "pinmux57_test",
+    size = "small",
+    srcs = ["pinmux57_test.c"],
+    deps = ["//components/pinmux:host57"],
+)
+
+py_test(
+    name = "nano_sht30_test",
+    size = "small",
+    srcs = ["nano_sht30_test.py"],
+    data = [
+        "//examples/nano_i2c_async:firmware",
+        "//examples/nano_sht30:firmware",
+        "//tests/nano_sht30/freertos:firmware",
+        "//tests/nano_sht30/rtx5:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "spi52_test",
+    size = "small",
+    srcs = ["spi52_test.py"],
+    data = [
+        "//tests/spi52:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+py_test(
+    name = "dma_hardware_test",
+    size = "small",
+    srcs = ["dma_hardware_test.py"],
+    data = [
+        "//examples/sf32lb57_lcd_dma:firmware",
+        "//examples/nano_dma:firmware",
+        "//tests/sram/sf32lb57_lcd_dma:firmware",
+    ],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+test_suite(
+    name = "peripherals",
+    tests = [
+        "//components/rtc:calendar_test",
+        "//tests/analog:analog_test",
+        "//tests/atim:atim_test",
+        "//tests/audio:audio_test",
+        "//tests/capture:capture_test",
+        "//tests/i2c_async:i2c_async_test",
+        "//tests/peripherals:peripherals_test",
+        "//tests/ptc:ptc_test",
+        "//tests/sdcard:sdcard_test",
+        "//tests/storage:nvs_test",
+        "//tests/storage:ota_test",
+        "//tests/storage:storage_test",
+        "//tests/timekeeping:timekeeping_test",
+    ],
+)
+
+test_suite(
+    name = "display",
+    tests = [
+        "//components/boards/sf32lb57-lcd:display_pins_test",
+        "//components/boards/sf32lb57-lcd:dpi_pins_test",
+        "//components/co5300:co5300_test",
+        "//components/lcdc/testing:lcdc_test",
+        "//components/lvgl:lvgl_test",
+        "//components/lvgl_display:display_test",
+        "//tests/display:display_test",
+        "//tests/fixtures/lvgl:config_test",
+    ],
+)

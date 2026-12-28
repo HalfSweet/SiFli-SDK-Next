@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/atim:__subpackages__"],
+    deps = [
+        "//components/atim",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/runtime:api",
+    ],
+)
+
+py_test(
+    name = "atim_test",
+    size = "small",
+    srcs = ["atim_test.py"],
+    data = [
+        "//tests/atim/sf32lb52:firmware",
+        "//tests/atim/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

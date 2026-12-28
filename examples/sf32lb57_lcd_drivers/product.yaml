@@ -1,0 +1,12 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    runtime: freertos
+    components:
+      startup: {}
+      app_entry: {}
+      pulse:
+        green: {pin: green, cycles: 8, period_ms: 80, trace: true}
+        red:   {pin: red, cycles: 8, period_ms: 60, trace: true}

@@ -1,0 +1,35 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+constraint_value(
+    name = "nano",
+    constraint_setting = "//components/boards:board",
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["board.yaml"])
+
+cc_library(
+    name = "output",
+    srcs = ["output.c"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = ["//components/soc/sf32lb52x", "//components/soc:hcpu"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/output",
+        "//components/gpio",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "i2c",
+    srcs = ["i2c.c"],
+    hdrs = ["i2c.h"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = [
+        "//components/soc/sf32lb52x",
+        "//components/soc:hcpu",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["//components/i2c_master"],
+)

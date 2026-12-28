@@ -1,0 +1,21 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_setting(name = "soc")
+
+# Core roles are shared across SoCs, independently of the processor and ABI.
+constraint_setting(name = "core")
+
+constraint_value(
+    name = "hcpu",
+    constraint_setting = ":core",
+)
+
+constraint_value(
+    name = "lcpu",
+    constraint_setting = ":core",
+)
+
+constraint_value(
+    name = "main",
+    constraint_setting = ":core",
+)

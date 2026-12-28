@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@spi52_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//components/dma:bindings.bzl", "dma_bindings")
+load("//components/spi_master:bindings.bzl", "spi_device_bindings", "spi_master_bindings")
+
+exports_files(["product.yaml"])
+
+firmware_application(
+    app = firmware_image(
+        deps = [":probe"],
+        bindings = {
+            "dma": dma_bindings,
+            "spi_device": spi_device_bindings,
+            "spi_master": spi_master_bindings,
+        },
+    ),
+    plan = PLAN,
+)
+
+cc_library(
+    name = "probe",
+    srcs = ["main.c"],
+    deps = [
+        "//components/cmsis",
+        "//components/dma",
+        "//components/runtime:api",
+        "//components/spi_master",
+    ],
+)

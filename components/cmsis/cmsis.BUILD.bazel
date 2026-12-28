@@ -1,0 +1,29 @@
+"""Expose CMSIS-Core without pulling RTOS2 into Silicon consumers."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "core",
+    hdrs = glob(["CMSIS/Core/Include/**/*.h"]),
+    includes = ["CMSIS/Core/Include"],
+)
+
+cc_library(
+    name = "rtos2",
+    hdrs = glob(["CMSIS/RTOS2/Include/*.h"]),
+    includes = ["CMSIS/RTOS2/Include"],
+)
+
+# Reuse the CMSIS validation harness's semihost calls only in QEMU.
+cc_library(
+    name = "semihost",
+    hdrs = ["CMSIS/CoreValidation/Source/Clang_TI_Semihost/clang_ti_semihost.h"],
+    includes = ["CMSIS/CoreValidation/Source/Clang_TI_Semihost"],
+)
+
+filegroup(
+    name = "systick",
+    srcs = ["CMSIS/RTOS2/Source/os_systick.c"],
+)

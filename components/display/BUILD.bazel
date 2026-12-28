@@ -1,0 +1,8 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "display",
+    hdrs = ["display.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

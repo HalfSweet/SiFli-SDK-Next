@@ -1,0 +1,18 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files(["upstream.BUILD.bazel"])
+
+cc_library(
+    name = "littlefs",
+    srcs = ["littlefs.c"],
+    hdrs = ["littlefs.h"],
+    implementation_deps = [
+        "//components/driver:port",
+        "//components/flash",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/driver",
+        "@littlefs",
+    ],
+)

@@ -1,0 +1,42 @@
+load("@mosaico_lvgl_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application", "firmware_image")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "lv_conf",
+    hdrs = ["config/lv_conf.h"],
+    strip_include_prefix = "config",
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    # Flashed firmware keeps running. The RAM runner waits for a result.
+    local_defines = select({
+        "@sifli_sdk//components/memory:xip": ["RUN_FOREVER=1"],
+        "//conditions:default": ["RUN_FOREVER=0"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:runner",
+        "@sifli_sdk//components/boards/mosaico:display",
+        "@sifli_sdk//components/boards/mosaico:i2c",
+        "@sifli_sdk//components/clock",
+        "@sifli_sdk//components/freertos:headers",
+        "@sifli_sdk//components/lvgl",
+        "@sifli_sdk//components/lvgl_display",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ],
+)
+
+firmware_application(
+    app = firmware_image(
+        deps = [":application"],
+        configs = {"lvgl": ":lv_conf"},
+    ),
+    plan = PLAN,
+)

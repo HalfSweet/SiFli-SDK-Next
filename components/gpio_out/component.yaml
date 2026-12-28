@@ -1,0 +1,10 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [pin]
+  properties:
+    pin: {type: string, pattern: '^[a-z][a-z0-9_]*$', title: Board output}
+claims:
+  output: {kind: pin, bind: cfg.pin}

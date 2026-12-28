@@ -1,0 +1,11 @@
+load("@rtx_plan//:plan.bzl", "PLAN")
+load("@sifli_sdk//components/blink:defs.bzl", "blink_product")
+
+exports_files(["product.yaml"])
+
+blink_product(
+    name = "firmware",
+    deps = ["@sifli_sdk//components/boards/lab:runner"],
+    main = "@sifli_sdk//components/blink:main.c",
+    plan = PLAN,
+)

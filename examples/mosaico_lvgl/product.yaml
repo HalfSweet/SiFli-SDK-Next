@@ -1,0 +1,10 @@
+format: 1
+board: mosaico
+run_timeout_s: 60
+images:
+  app:
+    core: hcpu
+    runtime: freertos
+    components:
+      startup: {}
+      app_entry: {}

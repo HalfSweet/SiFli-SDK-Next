@@ -1,0 +1,10 @@
+load("@mosaico_lvgl_sram_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+
+firmware_application(
+    app = firmware_image(
+        configs = {"lvgl": "//examples/mosaico_lvgl:lv_conf"},
+        deps = ["//examples/mosaico_lvgl:application"],
+    ),
+    plan = PLAN,
+)

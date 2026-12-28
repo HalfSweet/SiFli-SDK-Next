@@ -1,0 +1,13 @@
+"""The application archive uses a different source path and symbol name."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "tlsf",
+    srcs = ["allocator.c"],
+    hdrs = ["tlsf.h"],
+    defines = ["tlsf_memalign=fork_tlsf_memalign"],
+    includes = ["."],
+    local_defines = ["NDEBUG"],
+    visibility = ["//visibility:public"],
+)

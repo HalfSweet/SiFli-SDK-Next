@@ -1,0 +1,20 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "tsen",
+    srcs = ["tsen.c"],
+    hdrs = ["tsen.h"],
+    implementation_deps = [
+        "//components/analog",
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = [
+        "//components/soc:hcpu",
+        "//components/soc/sf32lb52x",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

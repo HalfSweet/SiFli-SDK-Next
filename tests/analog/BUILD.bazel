@@ -1,0 +1,34 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/analog:__subpackages__"],
+    deps = [
+        "//components/analog",
+        "//components/gpadc",
+        "//components/ll",
+        "//components/runtime:api",
+    ] + select({
+        "//components/soc/sf32lb52x": ["//components/tsen"],
+        "//conditions:default": [],
+    }),
+)
+
+py_test(
+    name = "analog_test",
+    size = "small",
+    srcs = ["analog_test.py"],
+    data = [
+        "//examples/nano_analog:firmware",
+        "//tests/analog/sf32lb52:firmware",
+        "//tests/analog/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

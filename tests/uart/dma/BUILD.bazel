@@ -1,0 +1,23 @@
+load("@nano_dma_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//components/dma:bindings.bzl", "dma_bindings")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "//components/cmsis",
+        "//components/dma",
+        "//components/runtime:api",
+        "//components/uart_driver:dma",
+    ],
+)
+
+firmware_application(
+    app = firmware_image(
+        deps = [":application"],
+        bindings = {"dma": dma_bindings},
+    ),
+    plan = PLAN,
+)

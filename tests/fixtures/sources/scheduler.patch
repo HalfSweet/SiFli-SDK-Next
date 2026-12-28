@@ -1,0 +1,6 @@
+--- a/include/task.h
++++ b/include/task.h
+@@ -30,2 +30,3 @@
+ #ifndef INC_TASK_H
+ #define INC_TASK_H
++#define vTaskStartScheduler fork_vTaskStartScheduler

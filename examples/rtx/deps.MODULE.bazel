@@ -1,0 +1,15 @@
+# The CMSIS headers and RTX kernel have independent sources. Keep the SDK
+# defaults or uncomment one selection per library.
+cmsis = use_extension("@sifli_sdk//components/cmsis:extensions.bzl", "cmsis")
+rtx5 = use_extension("@sifli_sdk//components/rtx5:extensions.bzl", "rtx5")
+
+# cmsis.release(version = "6.4.0")
+# cmsis.local(path = "../CMSIS_6")
+
+# rtx5.release(version = "5.9.1")
+
+# For an unmodified checkout, include the patch for per-thread Picolibc TLS.
+# rtx5.local(
+#     path = "../CMSIS-RTX",
+#     patches = ["@sifli_sdk//components/rtx5:picolibc.patch"],
+# )

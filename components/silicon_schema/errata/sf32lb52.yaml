@@ -1,0 +1,10 @@
+# SiFli-SDK a267322c2, drivers/cmsis/sf32lb52x/mem_map.h: LPSYS_RAM_SIZE is the 24 KiB
+# software window that PTAB v3 names lpsys_ram. Upstream describes no LPSYS RAM.
+# LPSYS_RAM_BASE and LPSYS_RAM_CBUS_BASE alias the same physical bytes.
+ram:
+  lpsys:
+    ram:
+      ram0:
+        owner: lcpu
+        hcpu: {offset: 0x20400000, size: 0x6000}
+        lcpu: {offset: 0x20400000, code_offset: 0x00400000, size: 0x6000}

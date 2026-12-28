@@ -1,0 +1,10 @@
+--- a/src/stdlib/builtin/lv_tlsf.c
++++ b/src/stdlib/builtin/lv_tlsf.c
+@@ -887,3 +887,7 @@
+ static void default_walker(void * ptr, size_t size, int used, void * user)
+ {
++    /* LV_LOG_ERROR discards all arguments when logging is disabled. */
++    LV_UNUSED(ptr);
++    LV_UNUSED(size);
++    LV_UNUSED(used);
+     LV_UNUSED(user);

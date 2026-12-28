@@ -1,0 +1,12 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+# Each source is one archive member. C images link neither.
+cc_library(
+    name = "cxx",
+    srcs = [
+        "abi.c",
+        "new.c",
+    ],
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//components/startup:__pkg__"],
+)

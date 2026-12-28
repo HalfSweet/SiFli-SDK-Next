@@ -1,0 +1,26 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [enabled, pin, period_ms, duty_percent, cycles, trace, rising_only]
+  properties:
+    enabled: {type: boolean, default: true, title: Enable instance}
+    pin: {type: string, default: probe, pattern: '^[a-z][a-z0-9_]*$', title: Board output}
+    period_ms: {type: integer, minimum: 2, maximum: 60000, default: 500, title: Period (ms)}
+    duty_percent: {type: integer, minimum: 1, maximum: 99, default: 50, title: Duty cycle (%)}
+    cycles: {type: integer, minimum: 1, maximum: 10000, default: 3, title: Pulse count}
+    trace: {type: boolean, default: false, title: Trace edges}
+    rising_only: {type: boolean, default: false, x-visible-if: cfg.trace, title: Trace rising edges only}
+derive:
+  - {name: high_ms, expr: 'cfg.period_ms * cfg.duty_percent / 100'}
+  - {name: low_ms, expr: 'cfg.period_ms - derived.high_ms'}
+checks:
+  - assert: derived.high_ms > 0 && derived.low_ms > 0
+    message: Both levels must last at least 1 ms
+  - assert: '!cfg.trace || "text_log" in capabilities'
+    message: The target core has no edge tracing backend
+features:
+  trace: cfg.trace
+claims:
+  output: {kind: pin, bind: cfg.pin}

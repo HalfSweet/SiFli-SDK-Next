@@ -1,0 +1,18 @@
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      dma:
+        rx: {channel: dma1_ch1}
+        tx: {channel: dma1_ch5}
+      spi_master:
+        first: {controller: spi1, loopback: true}
+        second: {controller: spi2, loopback: true}
+      spi_device:
+        slow: {mode: 0, clock_hz: 1000000}
+        fast: {mode: 3, clock_hz: 5000000}

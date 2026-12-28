@@ -1,0 +1,28 @@
+format: 1
+link:
+  rom_lists: [bt_conn_cb, bt_l2cap_fixed_chan, bt_gatt_service_static, settings_handler_static]
+  ram_lists: [net_buf_pool]
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [local_name, interval_ms]
+  properties:
+    local_name: {type: string, pattern: '^[A-Za-z0-9_.-]{1,26}$', title: GAP device name}
+    interval_ms: {type: integer, minimum: 20, maximum: 10240, default: 100, title: Advertising interval (ms)}
+    bonds: {enum: [0, 1, 2, 4, 8], default: 0, title: "Bonded peers, 0 disables pairing"}
+derive:
+  - {name: interval_units, expr: 'cfg.interval_ms * 8 / 5'}
+features:
+  secure: 'cfg.bonds > 0'
+  bonds_1: 'cfg.bonds == 1'
+  bonds_2: 'cfg.bonds == 2'
+  bonds_4: 'cfg.bonds == 4'
+  bonds_8: 'cfg.bonds == 8'
+checks:
+  - assert: 'cfg.interval_ms % 5 == 0'
+    message: Choose a multiple of 5 ms for an exact 625 us interval
+  - assert: 'core == "hcpu" && "ble_hci" in capabilities'
+    message: The BLE Host requires an HCPU with an HCI controller
+  - assert: 'runtime == "freertos"'
+    message: The BLE Host port requires FreeRTOS

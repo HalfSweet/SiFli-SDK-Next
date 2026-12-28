@@ -1,0 +1,25 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["entry.c"])
+
+cc_library(
+    name = "runner_api",
+    hdrs = ["runner.h"],
+)
+
+cc_library(
+    name = "psram_api",
+    hdrs = ["psram.h"],
+)
+
+cc_library(
+    name = "app_entry",
+    deps = [
+        ":psram_api",
+        ":runner_api",
+        "//components/cmsis",
+        "//components/runtime",
+    ],
+)

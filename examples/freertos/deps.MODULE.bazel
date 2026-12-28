@@ -1,0 +1,14 @@
+# Keep the SDK default or uncomment one kernel source for the standalone project.
+freertos = use_extension("@sifli_sdk//components/freertos:extensions.bzl", "freertos")
+
+# freertos.release(version = "11.2.0")
+
+# freertos.archive(
+#     url = "https://codeload.github.com/FreeRTOS/FreeRTOS-Kernel/tar.gz/refs/tags/V11.2.0",
+#     type = "tar.gz",
+#     sha256 = "e148d3a442ac7652c998e0a932c4cc2a3c6abff66a3a0a96a7678c0cd092d41c",
+#     strip_prefix = "FreeRTOS-Kernel-11.2.0",
+# )
+
+# The checkout must provide the ARM_CM33_NTZ/non_secure port.
+# freertos.local(path = "../FreeRTOS-Kernel")

@@ -1,0 +1,7 @@
+format: 1
+images:
+  app:
+    components:
+      pulse:
+        heartbeat: {trace: false}
+        activity: {trace: false}

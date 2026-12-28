@@ -1,0 +1,11 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:native_config.bzl", "native_config")
+
+native_config(header = "defaults/local_config.h")
+
+cc_library(
+    name = "local",
+    srcs = ["pool.c"],
+    visibility = ["//tests/fixtures/runtime_config:__pkg__"],
+    deps = [":config"],
+)

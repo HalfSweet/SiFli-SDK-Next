@@ -1,0 +1,33 @@
+load("@sf32lb57_lcd_ble_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/ble_controller:defs.bzl", "embed_controller")
+load("@sifli_sdk//components/pulse:bindings.bzl", "pulse_bindings")
+load(":defs.bzl", "beacon_bindings")
+
+exports_files(["product.yaml"])
+
+embed_controller(
+    name = "radio_boot",
+    plan = PLAN,
+)
+
+cc_library(
+    name = "beacon",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:blink_runner",
+        ":radio_boot",
+        "@sifli_sdk//components/log:api",
+        "@sifli_sdk//components/output",
+        "@sifli_sdk//components/runtime:api",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(
+        deps = [":beacon"],
+        bindings = {"pulse": pulse_bindings, "bluetooth": beacon_bindings},
+    ),
+    plan = PLAN,
+)

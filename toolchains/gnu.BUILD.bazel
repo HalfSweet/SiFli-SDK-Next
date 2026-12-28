@@ -1,0 +1,49 @@
+"""OpenSiFli Arm GCC, compiler headers and libgcc for Cortex-M33."""
+
+load("@rules_cc//cc/toolchains:tool.bzl", "cc_tool")
+load("@sifli_sdk//toolchains:m33.bzl", "m33_toolchains")
+
+package(default_visibility = ["//visibility:public"])
+
+EXE = ".exe" if glob(["bin/arm-none-eabi-gcc.exe"], allow_empty = True) else ""
+BIN = "bin/arm-none-eabi-"
+GCC = "lib/gcc/arm-none-eabi/14.2.1/"
+LIBEXEC = "libexec/gcc/arm-none-eabi/14.2.1/"
+MULTILIBS = ["thumb/v8-m.main+fp/hard/", "thumb/v8-m.main/nofp/"]
+
+cc_tool(
+    name = "gcc",
+    src = BIN + "gcc" + EXE,
+    data = [
+        "arm-none-eabi/bin/as" + EXE,
+        "arm-none-eabi/bin/ld" + EXE,
+        LIBEXEC + "cc1" + EXE,
+        LIBEXEC + "cc1plus" + EXE,
+        LIBEXEC + "collect2" + EXE,
+    ] + glob([
+        LIBEXEC + "liblto_plugin.*",
+    ] + [
+        GCC + multilib + "libgcc.a"
+        for multilib in MULTILIBS
+    ]) + glob(["bin/*.dll"], allow_empty = True),
+)
+
+[cc_tool(
+    name = tool,
+    src = BIN + tool + EXE,
+) for tool in ["ar", "objcopy", "strip"]]
+
+m33_toolchains(
+    compiler = "gcc",
+    driver = ":gcc",
+    builtin_headers = GCC + "include",
+    # Keep compiler depfiles relative to the execroot. Allow the link driver to
+    # resolve the absolute plugin path required by the hardened macOS linker.
+    compile_args = [
+        "-no-canonical-prefixes",
+        "-fno-canonical-system-headers",
+        # This GCC was built with --disable-tls. Its emutls ABI cannot
+        # address native ELF TLS variables in the prebuilt C library.
+        "-D__PICOLIBC_ERRNO_FUNCTION=sf_errno_location",
+    ],
+)

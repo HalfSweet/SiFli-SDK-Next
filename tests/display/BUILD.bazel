@@ -1,0 +1,37 @@
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# Catch dependency leaks even when the linker discards all unused panel code.
+genquery(
+    name = "forbidden_deps",
+    scope = [
+        "//components/boards/sf32lb57-lcd:dpi",
+        "//components/boards/sf32lb57-lcd:qspi",
+        "//components/lvgl:default_config",
+        "//components/lvgl_display",
+    ],
+    expression = """
+        let ui = set(//components/lvgl //components/lvgl:default_config //components/lvgl_display) in
+        let panels = set(//components/boards/sf32lb57-lcd:qspi //components/boards/sf32lb57-lcd:dpi) in
+        (deps($panels) intersect $ui) union
+        (filter("//components/", kind("cc_library", deps($ui))) except
+         ($ui union set(//components/display //components/driver)))
+    """,
+    opts = ["--noimplicit_deps"],
+)
+
+py_test(
+    name = "display_test",
+    size = "small",
+    srcs = ["display_test.py"],
+    data = [
+        ":forbidden_deps",
+        "//tests/sram/sf32lb57_lcd_lvgl:firmware",
+        "//tests/sram/sf32lb57_lcd_lvgl_dpi:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

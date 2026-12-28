@@ -1,0 +1,115 @@
+diff --git a/zephyr_bt/host/hci_core.c b/zephyr_bt/host/hci_core.c
+--- a/zephyr_bt/host/hci_core.c
++++ b/zephyr_bt/host/hci_core.c
+@@ -20,4 +20,3 @@
+ #include <zephyr/sys/byteorder.h>
+ #include <zephyr/debug/stack.h>
+ #include <zephyr/sys/__assert.h>
+-#include <soc.h>
+@@ -29,7 +28,6 @@
+ #include <zephyr/bluetooth/l2cap.h>
+ #include <zephyr/bluetooth/hci.h>
+ #include <zephyr/bluetooth/hci_vs.h>
+-#include <zephyr/bluetooth/testing.h>
+ #if DT_HAS_CHOSEN(zephyr_bt_hci)
+     #include <zephyr/drivers/bluetooth.h>
+ #else
+diff --git a/zephyr_bt/host/hci_core.h b/zephyr_bt/host/hci_core.h
+--- a/zephyr_bt/host/hci_core.h
++++ b/zephyr_bt/host/hci_core.h
+@@ -12,2 +12,3 @@
++#include <zephyr/sys/atomic.h>
+ #include <zephyr/bluetooth/bluetooth.h>
+ #if 0
+diff --git a/zephyr_bt/net_buf/buf.c b/zephyr_bt/net_buf/buf.c
+--- a/zephyr_bt/net_buf/buf.c
++++ b/zephyr_bt/net_buf/buf.c
+@@ -96,3 +96,4 @@
++#if K_HEAP_MEM_POOL_SIZE > 0
+ static uint8_t *generic_data_ref(struct net_buf *buf, uint8_t *data)
+ {
+     uint8_t *ref_count;
+@@ -151,3 +152,4 @@
++#endif
+ static uint8_t *fixed_data_alloc(struct net_buf *buf, size_t *size,
+                                  k_timeout_t timeout)
+ {
+diff --git a/zephyr_bt/host/att.c b/zephyr_bt/host/att.c
+--- a/zephyr_bt/host/att.c
++++ b/zephyr_bt/host/att.c
+@@ -3492,3 +3492,2 @@
+ static void att_timeout(struct k_work *work)
+ {
+-    char addr[BT_ADDR_LE_STR_LEN];
+@@ -3500,2 +3499,1 @@
+-    bt_addr_le_to_str(bt_conn_get_dst(chan->att->conn), addr, sizeof(addr));
+-    LOG_ERR("ATT Timeout for device %s. Disconnecting...", addr);
++    LOG_ERR("ATT Timeout. Disconnecting...");
+diff --git a/zephyr_bt/host/gatt.c b/zephyr_bt/host/gatt.c
+--- a/zephyr_bt/host/gatt.c
++++ b/zephyr_bt/host/gatt.c
+@@ -23,2 +23,1 @@
+-#if 0
+-    //#if defined(CONFIG_BT_GATT_CACHING)
++#if defined(CONFIG_BT_GATT_CACHING)
+@@ -773,1 +772,1 @@
+-#if 0
++#if defined(CONFIG_BT_GATT_CACHING)
+@@ -1346,6 +1345,17 @@
+             bt_gatt_store_cf(conn->id, &conn->le.dst);
+         }
+     }
++
++    /* Remove what was stored for the private address. Only the Service
++     * Changed entry has not moved to the identity address yet.
++     */
++    bool sc = find_sc_cfg(conn->id, private_addr) != NULL;
++
++    bt_gatt_clear(conn->id, private_addr);
++    if (sc)
++    {
++        sc_save(conn->id, &conn->le.dst, 0, 0);
++    }
+ }
+ 
+ static void bt_gatt_pairing_complete(struct bt_conn *conn, bool bonded)
+@@ -1713,6 +1723,10 @@
+             gatt_delayed_store_free(el);
+         }
+     }
++    else
++    {
++        gatt_delayed_store_free(el);
++    }
+ }
+ 
+ static void bt_gatt_service_init(void)
+@@ -7185,1 +7199,1 @@
+-        return bt_settings_delete_ccc(id, addr);
++        return bt_settings_delete_cf(id, addr);
+diff --git a/zephyr_bt/host/smp.c b/zephyr_bt/host/smp.c
+--- a/zephyr_bt/host/smp.c
++++ b/zephyr_bt/host/smp.c
+@@ -38,6 +38,7 @@
+ #include "conn_internal.h"
+ #include "l2cap_internal.h"
+ #include "smp.h"
++#include "gatt_internal.h"
+ 
+ #define LOG_LEVEL CONFIG_BT_SMP_LOG_LEVEL
+ #include <zephyr/logging/log.h>
+@@ -5298,6 +5299,14 @@
+         }
+     }
+ 
++    /* GATT stores subscriptions as soon as the link is encrypted. Remove
++     * them if no bond is left.
++     */
++    if (!bt_addr_le_is_bonded(chan->conn->id, &chan->conn->le.dst))
++    {
++        bt_gatt_clear(chan->conn->id, &chan->conn->le.dst);
++    }
++
+     (void)memset(smp, 0, sizeof(*smp));
+ }
+ 

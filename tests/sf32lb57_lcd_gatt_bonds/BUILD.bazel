@@ -1,0 +1,13 @@
+load("@sf32lb57_lcd_gatt_bonds_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//examples/sf32lb57_lcd_gatt:defs.bzl", "gatt_bindings")
+
+package(default_visibility = ["//tests:__pkg__"])
+
+firmware_application(
+    app = firmware_image(
+        bindings = {"ble_host": gatt_bindings},
+        deps = ["//examples/sf32lb57_lcd_gatt:gatt"],
+    ),
+    plan = PLAN,
+)

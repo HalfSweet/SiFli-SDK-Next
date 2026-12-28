@@ -1,0 +1,23 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "port",
+    srcs = ["port.c"],
+    hdrs = ["port.h"],
+    implementation_deps = [
+        "//components/cmsis",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = [
+        "//components/i2s:__pkg__",
+        "//components/pdm:__pkg__",
+    ],
+    deps = [
+        "//components/clock",
+        "//components/driver:port",
+    ],
+)

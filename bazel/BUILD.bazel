@@ -1,0 +1,23 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_list_setting")
+load(":native_config.bzl", "image_configs")
+
+string_list_setting(
+    name = "features",
+    build_setting_default = [],
+    visibility = ["//visibility:public"],
+)
+
+string_flag(
+    name = "part",
+    build_setting_default = "",
+    visibility = ["//visibility:public"],
+)
+
+image_configs(name = "no_configs")
+
+# The image transition points this at the image's selected component headers.
+label_setting(
+    name = "configs",
+    build_setting_default = ":no_configs",
+    visibility = ["//visibility:public"],
+)

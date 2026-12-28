@@ -1,0 +1,63 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "host/boot.c",
+    "host/boot.h",
+    "lcpu.c",
+    "patch.ld.tpl",
+])
+
+cc_library(
+    name = "patch",
+    srcs = ["patch_data.c"],
+    hdrs = ["boot.h"],
+    target_compatible_with = ["//components/soc/sf32lb57x", "//components/soc:lcpu"],
+    deps = ["//components/ll"],
+)
+
+cc_library(
+    name = "calibration",
+    srcs = [
+        "ble_rf_cal.h",
+        "bt_rf_fulcal.c",
+        "calibration.c",
+        "lcpu_config_type_int.h",
+        "rf_port.h",
+    ],
+    hdrs = ["calibration.h"],
+    # The vendor tables include optional RF test paths and tuning variables.
+    copts = [
+        "-Wno-unused-function",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-unused-but-set-variable",
+        "-Wno-unused-const-variable",
+    ],
+    implementation_deps = ["//components/analog", "//components/ll"],
+    target_compatible_with = ["//components/soc/sf32lb57x", "//components/soc:hcpu"],
+    visibility = ["//visibility:private"],
+    deps = ["//components/clock"],
+)
+
+cc_library(
+    name = "queue",
+    srcs = ["queue.c"],
+    hdrs = ["queue.h"],
+)
+
+cc_library(
+    name = "controller",
+    srcs = ["boot.h", "controller.c", "lcpu_config_type_int.h", "records.h"],
+    hdrs = ["controller.h"],
+    implementation_deps = [
+        ":calibration",
+        ":queue",
+        "//components/clock",
+        "//components/hci",
+        "//components/ll",
+        "//components/power:lock",
+    ],
+    target_compatible_with = ["//components/soc/sf32lb57x", "//components/soc:hcpu"],
+)

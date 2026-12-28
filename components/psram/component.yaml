@@ -1,0 +1,11 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [controller]
+  properties:
+    enabled: {type: boolean, default: true, title: Enable PSRAM device}
+    controller: {type: string, pattern: '^[a-z][a-z0-9_]{0,62}$', title: Board PSRAM controller}
+claims:
+  controller: {kind: peripheral, bind: cfg.controller}

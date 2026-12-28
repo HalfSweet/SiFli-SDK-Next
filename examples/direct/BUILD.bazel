@@ -1,0 +1,12 @@
+load("@direct_plan//:plan.bzl", "PLAN")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application", "firmware_image")
+
+exports_files(["product.yaml"])
+
+firmware_application(
+    app = firmware_image(
+        deps = ["@sifli_sdk//components/pinmux"],
+        entry = "main.c",
+    ),
+    plan = PLAN,
+)

@@ -1,0 +1,276 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "sf32lb57-lcd",
+    constraint_setting = "//components/boards:board",
+)
+
+exports_files(["board.yaml", "ptab.yaml"])
+
+TARGET = [
+    "//components/soc/sf32lb57x",
+    "//components/soc:hcpu",
+]
+
+# Host tests supply an emulated I2C port behind the same typed driver.
+I2C_TARGET = select({
+    "@platforms//os:none": TARGET,
+    "//conditions:default": [],
+})
+
+cc_library(
+    name = "i2c",
+    srcs = ["i2c.c"],
+    hdrs = ["i2c.h"],
+    implementation_deps = select({
+        "@platforms//os:none": ["//components/pinmux"],
+        "//conditions:default": ["//components/pinmux:host57"],
+    }),
+    target_compatible_with = I2C_TARGET,
+    deps = ["//components/i2c_master"],
+)
+
+cc_library(
+    name = "psram",
+    srcs = ["psram.c"],
+    implementation_deps = [
+        "//components/app_entry:psram_api",
+        "//components/psram",
+    ],
+    target_compatible_with = TARGET,
+)
+
+cc_library(
+    name = "console",
+    srcs = ["console.c"],
+    hdrs = ["console.h"],
+    target_compatible_with = TARGET,
+    deps = ["//components/uart_driver"],
+)
+
+cc_library(
+    name = "expander",
+    srcs = ["expander.c"],
+    hdrs = ["expander.h"],
+    implementation_deps = ["//components/runtime:mutex"],
+    target_compatible_with = I2C_TARGET,
+    visibility = ["//visibility:private"],
+    deps = ["//components/aw9523"],
+)
+
+cc_library(
+    name = "rgb",
+    srcs = ["rgb.c"],
+    hdrs = ["rgb.h"],
+    implementation_deps = [":expander"],
+    target_compatible_with = I2C_TARGET,
+    deps = ["//components/i2c_master"],
+)
+
+cc_library(
+    name = "display_pins",
+    srcs = ["display_pins.c"],
+    hdrs = ["display_pins.h"],
+    target_compatible_with = I2C_TARGET,
+    visibility = ["//visibility:private"],
+    deps = [
+        ":expander",
+        "//components/timer:api",
+    ] + select({
+        "@platforms//os:none": ["//components/pinmux"],
+        "//conditions:default": ["//components/pinmux:host57"],
+    }),
+)
+
+cc_test(
+    name = "display_pins_test",
+    size = "small",
+    srcs = [
+        "display_pins.c",
+        "display_pins.h",
+        "testing/display_pins_test.c",
+    ],
+    deps = [
+        ":expander",
+        ":rgb",
+        "//components/i2c:api",
+        "//components/i2c_master",
+        "//components/pinmux:host57_core",
+        "//components/timer:api",
+    ],
+)
+
+cc_library(
+    name = "dpi_pins",
+    srcs = ["dpi_pins.c"],
+    implementation_deps = ["//components/timer:pwm"],
+    target_compatible_with = TARGET,
+    visibility = ["//visibility:private"],
+    deps = [":display_pins"],
+)
+
+cc_test(
+    name = "dpi_pins_test",
+    size = "small",
+    srcs = [
+        "dpi_pins.c",
+        "testing/dpi_pins_test.c",
+    ],
+    deps = [
+        ":display_pins",
+        "//components/i2c:api",
+        "//components/i2c_master",
+        "//components/pinmux:host57",
+        "//components/timer:api",
+    ],
+)
+
+cc_library(
+    name = "runner_io",
+    srcs = ["runner_io.c"],
+    hdrs = [
+        "runner.h",
+        "runner_io.h",
+    ],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/fault",
+        "//components/log:api",
+        "//components/log:stdio",
+        "//components/uart",
+    ] + select({
+        "//components/console:enabled": ["//components/console"],
+        "//conditions:default": [],
+    }),
+    local_defines = select({
+        "//components/memory:xip": ["SF32LB57_LCD_XIP"],
+        "//conditions:default": [],
+    }) + select({
+        "//components/console:enabled": ["SF32LB57_LCD_SHARED_CONSOLE"],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = TARGET,
+    visibility = ["//visibility:private"],
+    deps = [":console"],
+)
+
+# The image explicitly links one adapter to override the optional entry hooks.
+cc_library(
+    name = "runner",
+    srcs = ["runner.c"],
+    target_compatible_with = TARGET,
+    deps = [
+        ":runner_io",
+        "//components/app_entry:runner_api",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "blink_runner",
+    srcs = ["blink_runner.c"],
+    implementation_deps = [
+        ":i2c",
+        ":rgb",
+        "//components/log:api",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        ":runner_io",
+        "//components/app_entry:runner_api",
+        "//components/output",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "spi",
+    srcs = ["spi.c"],
+    hdrs = ["spi.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/ll",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        "//components/pinmux",
+        "//components/spi:cs",
+    ],
+)
+
+cc_test(
+    name = "spi_test",
+    size = "small",
+    srcs = [
+        "spi.c",
+        "spi.h",
+        "testing/ll_gpio_ex.h",
+        "testing/spi_test.c",
+    ],
+    includes = ["testing"],
+    deps = [
+        "//components/clock",
+        "//components/pinmux:host57_core",
+        "//components/spi:cs",
+    ],
+)
+
+cc_library(
+    name = "qspi",
+    srcs = ["qspi.c"],
+    hdrs = ["qspi.h"],
+    implementation_deps = [
+        ":display_pins",
+        "//components/lcdc",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        "//components/co5300",
+        "//components/i2c_master",
+    ],
+)
+
+cc_library(
+    name = "dpi",
+    srcs = ["dpi.c"],
+    hdrs = ["dpi.h"],
+    implementation_deps = [
+        ":dpi_pins",
+        "//components/lcdc:dpi",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        "//components/htm_h070a20",
+        "//components/i2c_master",
+    ],
+)
+
+cc_library(
+    name = "pdm",
+    srcs = ["pdm.c"],
+    hdrs = ["pdm.h"],
+    implementation_deps = [
+        ":expander",
+        "//components/pinmux",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        "//components/i2c_master",
+        "//components/pdm",
+    ],
+)
+
+cc_library(
+    name = "sdcard",
+    srcs = ["sdcard.c"],
+    hdrs = ["sdcard.h"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = TARGET,
+    deps = ["//components/sdcard"],
+)

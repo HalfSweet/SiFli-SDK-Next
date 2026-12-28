@@ -1,0 +1,6 @@
+# SF32LB52-DevKit-LCD, N16R8. The offsets are the same as on SF32LB57-LCD.
+version: 3
+chip: SF32LB525UC6
+partitions:
+  - {name: calibration, type: data, subtype: calibration, region: mpi2, offset: 0x8000, size: 8KB}
+  - {name: main, type: app, subtype: factory, core: HCPU, region: mpi2, offset: 0x20000, size: 7MB}

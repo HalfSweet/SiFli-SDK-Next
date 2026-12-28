@@ -1,0 +1,6 @@
+# An update slot behind the factory application, then writable data.
+partitions:
+  - {op: add, name: main_b, type: app, subtype: ota, core: HCPU, region: mpi2, offset: 0x720000, size: 7MB}
+  - {op: add, name: otadata, type: data, subtype: otadata, region: mpi2, offset: 0xE20000, size: 8KB}
+  - {op: add, name: nvs, type: data, subtype: nvs, region: mpi2, offset: 0xE22000, size: 16KB}
+  - {op: add, name: files, type: data, subtype: littlefs, region: mpi2, offset: 0xE26000, size: 1896KB}

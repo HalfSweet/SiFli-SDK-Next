@@ -1,0 +1,71 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load(":parts.bzl", "PARTS")
+
+# Image transitions supply the exact part independently of the board profile.
+[
+    config_setting(
+        name = part,
+        constraint_values = ["//components/soc/sf32lb%dx" % (profile // 100)],
+        flag_values = {"//bazel:part": part},
+    )
+    for part, profile in PARTS.items()
+]
+
+PUBLIC = ["pinmux.h"] + glob(["generated/*.h"])
+
+COMMON = [
+    "internal.h",
+    "pad.h",
+    "pinmux.c",
+]
+
+cc_library(
+    name = "pinmux",
+    srcs = COMMON + select({
+        "//components/soc/sf32lb52x": ["sf52_57.c"],
+        "//components/soc/sf32lb56x": ["sf56.c", "sf56_58.h"],
+        "//components/soc/sf32lb57x": ["sf52_57.c"],
+        "//components/soc/sf32lb58x": ["sf58.c", "sf56_58.h"],
+        "//conditions:default": [],
+    }),
+    hdrs = PUBLIC,
+    defines = select({":" + p: ["SF_PINMUX_TARGET=%d" % n] for p, n in PARTS.items()} | {
+        "//conditions:default": [],
+    }),
+    implementation_deps = select({
+        "//components/soc/sf32lb52x": [
+            "//components/clock",
+            "//components/ll",
+        ],
+        "//components/soc/sf32lb57x": [
+            "//components/clock",
+            "//components/ll",
+        ],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = select({":" + p: ["//components/soc:hcpu"] for p in PARTS} | {
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "host57_core",
+    srcs = ["pinmux.c"],
+    hdrs = PUBLIC + ["internal.h", "pad.h"],
+    defines = ["SF_PINMUX_TARGET=%d" % PARTS["sf32lb57gyd7n6"]],
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//components/boards/sf32lb57-lcd:__pkg__", "//tests:__pkg__"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "host57",
+    srcs = ["host57.c"],
+    visibility = ["//components/boards/sf32lb57-lcd:__pkg__", "//tests:__pkg__"],
+    deps = [":host57_core"],
+)

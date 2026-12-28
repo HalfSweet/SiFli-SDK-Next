@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: 0.12.18
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Ruff
+        run: uvx ruff@0.14.10 check tools tests sdk.py
+      - name: clang-format
+        run: git ls-files -z '*.c' '*.cc' '*.h' | xargs -0 uvx clang-format@23.1.2 --dry-run --Werror
+
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y qemu-system-arm
+      - name: Cache SDK downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sifli/cache
+          key: sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/tools.json', '.bazelversion') }}
+      - name: Cache Bazel actions and archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sifli-bazel
+          key: bazel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', '.bazelversion', 'tools/tools.json') }}-${{ github.sha }}
+          restore-keys: |
+            bazel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', '.bazelversion', 'tools/tools.json') }}-
+      - name: Configure Bazel caches
+        # .bazelrc fixes the output base, so the runner adds its cache paths separately.
+        run: |
+          {
+            echo "common --disk_cache=$HOME/.cache/sifli-bazel/disk"
+            echo "common --repository_cache=$HOME/.cache/sifli-bazel/repository"
+          } >> "$HOME/.bazelrc"
+      - name: Install the SDK toolchains
+        run: ./install.sh --profile build
+      - name: Run the offline checks
+        run: |
+          source ./export.sh --profile build
+          sdk.py verify

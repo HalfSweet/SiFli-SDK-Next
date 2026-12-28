@@ -1,0 +1,72 @@
+diff --git a/src/draw/sw/blend/lv_draw_sw_blend_to_argb8888.c b/src/draw/sw/blend/lv_draw_sw_blend_to_argb8888.c
+--- a/src/draw/sw/blend/lv_draw_sw_blend_to_argb8888.c
++++ b/src/draw/sw/blend/lv_draw_sw_blend_to_argb8888.c
+@@ -94,1 +94,3 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t /* LV_ATTRIBUTE_FAST_MEM */ lv_color16_from_u16(uint16_t raw);
++#endif
+@@ -1353,8 +1355,10 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t LV_ATTRIBUTE_FAST_MEM lv_color16_from_u16(uint16_t raw)
+ {
+     lv_color16_t c;
+     c.red = (raw >> 11) & 0x1F;
+     c.green = (raw >> 5) & 0x3F;
+     c.blue = raw & 0x1F;
+     return c;
+ }
++#endif
+diff --git a/src/draw/sw/blend/lv_draw_sw_blend_to_i1.c b/src/draw/sw/blend/lv_draw_sw_blend_to_i1.c
+--- a/src/draw/sw/blend/lv_draw_sw_blend_to_i1.c
++++ b/src/draw/sw/blend/lv_draw_sw_blend_to_i1.c
+@@ -81,1 +81,3 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t /* LV_ATTRIBUTE_FAST_MEM */ lv_color16_from_u16(uint16_t raw);
++#endif
+@@ -1274,8 +1276,10 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t LV_ATTRIBUTE_FAST_MEM lv_color16_from_u16(uint16_t raw)
+ {
+     lv_color16_t c;
+     c.red = (raw >> 11) & 0x1F;
+     c.green = (raw >> 5) & 0x3F;
+     c.blue = raw & 0x1F;
+     return c;
+ }
++#endif
+diff --git a/src/draw/sw/blend/lv_draw_sw_blend_to_l8.c b/src/draw/sw/blend/lv_draw_sw_blend_to_l8.c
+--- a/src/draw/sw/blend/lv_draw_sw_blend_to_l8.c
++++ b/src/draw/sw/blend/lv_draw_sw_blend_to_l8.c
+@@ -77,1 +77,3 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t /* LV_ATTRIBUTE_FAST_MEM */ lv_color16_from_u16(uint16_t raw);
++#endif
+@@ -1008,8 +1010,10 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t LV_ATTRIBUTE_FAST_MEM lv_color16_from_u16(uint16_t raw)
+ {
+     lv_color16_t c;
+     c.red = (raw >> 11) & 0x1F;
+     c.green = (raw >> 5) & 0x3F;
+     c.blue = raw & 0x1F;
+     return c;
+ }
++#endif
+diff --git a/src/draw/sw/blend/lv_draw_sw_blend_to_rgb565.c b/src/draw/sw/blend/lv_draw_sw_blend_to_rgb565.c
+--- a/src/draw/sw/blend/lv_draw_sw_blend_to_rgb565.c
++++ b/src/draw/sw/blend/lv_draw_sw_blend_to_rgb565.c
+@@ -82,1 +82,3 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t /* LV_ATTRIBUTE_FAST_MEM */ lv_color16_from_u16(uint16_t raw);
++#endif
+@@ -1500,8 +1502,10 @@
++#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+ static inline lv_color16_t LV_ATTRIBUTE_FAST_MEM lv_color16_from_u16(uint16_t raw)
+ {
+     lv_color16_t c;
+     c.red = (raw >> 11) & 0x1F;
+     c.green = (raw >> 5) & 0x3F;
+     c.blue = raw & 0x1F;
+     return c;
+ }
++#endif

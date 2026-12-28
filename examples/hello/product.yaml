@@ -1,0 +1,11 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      log: {}
+      console:
+        main: {}

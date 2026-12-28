@@ -1,0 +1,42 @@
+"""Cortex-M33, per-core AAPCS, Clang with compiler-rt and LLD."""
+
+load("@rules_cc//cc/toolchains:tool.bzl", "cc_tool")
+load("@sifli_sdk//toolchains:m33.bzl", "m33_toolchains")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_tool(
+    name = "clang",
+    src = "bin/clang",
+    data = [
+        "bin/clang-23",
+        "bin/ld.lld",
+        "bin/lld",
+        "lib/clang-runtimes/multilib.yaml",
+    ] + glob([
+        "lib/clang-runtimes/arm-none-eabi/armv8m.main_hard_fp_exn_rtti_unaligned_size/lib/libclang_rt.builtins.a",
+        "lib/clang-runtimes/arm-none-eabi/armv8m.main_soft_nofp_exn_rtti_unaligned_size/lib/libclang_rt.builtins.a",
+    ]),
+)
+
+cc_tool(
+    name = "ar",
+    src = "bin/llvm-ar",
+)
+
+cc_tool(
+    name = "objcopy",
+    src = "bin/llvm-objcopy",
+)
+
+cc_tool(
+    name = "strip",
+    src = "bin/llvm-strip",
+)
+
+m33_toolchains(
+    compiler = "clang",
+    driver = ":clang",
+    builtin_headers = "lib/clang/23/include",
+    driver_args = ["--target=arm-none-eabi", "-no-canonical-prefixes"],
+)

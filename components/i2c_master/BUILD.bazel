@@ -1,0 +1,34 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "api",
+    hdrs = ["i2c_master.h"],
+    deps = ["//components/driver"],
+)
+
+# Host tests provide the hardware symbols in their own translation unit.
+cc_library(
+    name = "i2c_master",
+    srcs = [
+        "async.c",
+        "i2c_master.c",
+        "internal.h",
+    ] + select({
+        "@platforms//os:none": [],
+        "//conditions:default": ["host.c"],
+    }),
+    implementation_deps = [
+        "//components/driver:port",
+        "//components/power:lock",
+        "//components/runtime:semaphore",
+    ] + select({
+        "@platforms//os:none": ["//components/i2c"],
+        "//conditions:default": ["//components/i2c:api"],
+    }),
+    # Host tests mock the polled hardware calls. Keep async.c and the host's
+    # interrupt fallback in separate archive members until a test needs them.
+    linkstatic = True,
+    deps = [":api"],
+)

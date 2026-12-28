@@ -1,0 +1,11 @@
+load("@sf32lb57_lcd_sram_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application")
+load("//components/blink:defs.bzl", "blink_image")
+
+firmware_application(
+    app = blink_image(
+        deps = ["//components/boards/sf32lb57-lcd:blink_runner"],
+        main = "//components/blink:main.c",
+    ),
+    plan = PLAN,
+)

@@ -1,0 +1,19 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [uart, baud_rate]
+  properties:
+    enabled: {type: boolean, default: true, title: Enable console}
+    uart: {type: string, pattern: '^[a-z][a-z0-9_]*$', title: UART controller}
+    baud_rate: {type: integer, minimum: 1200, maximum: 6000000, default: 1000000, title: Baud rate}
+    tx: {type: string, pattern: '^PA[0-9]{2}$', title: "TX pad, keeps the boot routing when absent"}
+    rx: {type: string, pattern: '^PA[0-9]{2}$', title: RX pad}
+checks:
+  - assert: '!has(cfg.rx) || has(cfg.tx)'
+    message: rx needs tx, because a console without a TX pad keeps the boot routing
+features:
+  enabled: 'true'
+claims:
+  uart: {kind: peripheral, bind: cfg.uart}

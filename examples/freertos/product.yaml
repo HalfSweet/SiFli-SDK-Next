@@ -1,0 +1,11 @@
+format: 1
+board: lab
+images:
+  app:
+    core: main
+    components:
+      startup: {}
+      app_entry: {}
+      pulse:
+        heartbeat: {pin: probe, period_ms: 10, cycles: 2, trace: true}
+        activity: {pin: aux, cycles: 1, period_ms: 20, trace: true, rising_only: true}

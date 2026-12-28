@@ -1,0 +1,15 @@
+diff --git a/src/stdlib/builtin/lv_tlsf.c b/src/stdlib/builtin/lv_tlsf.c
+--- a/src/stdlib/builtin/lv_tlsf.c
++++ b/src/stdlib/builtin/lv_tlsf.c
+@@ -889,4 +889,4 @@
+-    /* LV_LOG_ERROR discards all arguments when logging is disabled. */
++    /* This hunk only applies after the SDK's TLSF patch. */
+     LV_UNUSED(ptr);
+     LV_UNUSED(size);
+     LV_UNUSED(used);
+diff --git a/lv_version.h b/lv_version.h
+--- a/lv_version.h
++++ b/lv_version.h
+@@ -11,1 +11,1 @@
+-#define LVGL_VERSION_PATCH 0
++#define LVGL_VERSION_PATCH 7

@@ -1,0 +1,9 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [mode, clock_hz]
+  properties:
+    mode: {type: integer, minimum: 0, maximum: 3, default: 0, title: SPI mode}
+    clock_hz: {type: integer, minimum: 377953, maximum: 24000000, default: 1000000, title: Clock limit in Hz}

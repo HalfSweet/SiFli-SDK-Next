@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/sdcard:__subpackages__"],
+    deps = [
+        "//components/cmsis",
+        "//components/runtime:api",
+        "//components/sdcard",
+    ],
+)
+
+py_test(
+    name = "sdcard_test",
+    size = "small",
+    srcs = ["sdcard_test.py"],
+    data = [
+        "//tests/sram/sf32lb57_lcd_sdcard:firmware",
+        "//tests/sdcard/sf32lb52:firmware",
+        "//tests/sdcard/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

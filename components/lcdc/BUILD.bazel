@@ -1,0 +1,59 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "api",
+    hdrs = ["lcdc.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "controller",
+    srcs = ["sf32lb57.c"],
+    hdrs = ["internal.h"],
+    implementation_deps = [
+        "//components/driver:port",
+        "//components/memory:regions",
+        "//components/power:lock",
+    ],
+    target_compatible_with = [
+        "//components/soc/sf32lb57x",
+        "//components/soc:hcpu",
+    ],
+    deps = [
+        ":api",
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/runtime:semaphore",
+    ],
+)
+
+cc_library(
+    name = "lcdc",
+    srcs = ["qspi.c"],
+    implementation_deps = [":controller"],
+    visibility = ["//visibility:public"],
+    deps = [":api"],
+)
+
+cc_library(
+    name = "dpi_api",
+    hdrs = ["dpi.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":api",
+        "//components/display",
+    ],
+)
+
+cc_library(
+    name = "dpi",
+    srcs = ["dpi.c"],
+    implementation_deps = [
+        ":controller",
+        "//components/memory:regions",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":dpi_api"],
+)

@@ -1,0 +1,10 @@
+# Single-core Arm MPS2-AN505 lab target for QEMU.
+format: 1
+soc: mps2_an505
+cores:
+  main:
+    capabilities: [text_log]
+bindings:
+  probe: {kind: pin, id: P0, cores: [main], value: 0}
+  aux:   {kind: pin, id: P1, cores: [main], value: 1}
+  ready: {kind: pin, id: P2, cores: [main], value: 2}

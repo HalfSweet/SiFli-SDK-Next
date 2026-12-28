@@ -1,0 +1,10 @@
+# Route I2C1 without a board profile or controller driver.
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      cmsis: {}

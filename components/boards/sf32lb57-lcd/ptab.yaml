@@ -1,0 +1,6 @@
+# SF32LB57-DevKit-LCD, N16R16. The SiP provides MPI2 NOR and MPI1 PSRAM.
+version: 3
+chip: SF32LB57GYD7N6
+partitions:
+  - {name: calibration, type: data, subtype: calibration, region: mpi2, offset: 0x8000, size: 8KB}
+  - {name: main, type: app, subtype: factory, core: HCPU, region: mpi2, offset: 0x20000, size: 7MB}

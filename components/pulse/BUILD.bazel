@@ -1,0 +1,31 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+config_setting(
+    name = "trace_requested",
+    flag_values = {"//bazel:features": "pulse.trace"},
+)
+
+cc_library(
+    name = "trace",
+    srcs = ["trace.c"],
+    hdrs = ["trace.h"],
+    deps = ["//components/log:api"],
+)
+
+cc_library(
+    name = "pulse",
+    srcs = ["pulse.c"],
+    hdrs = ["pulse.h"],
+    local_defines = select({
+        ":trace_requested": ["SF_PULSE_TRACE"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/output",
+        "//components/runtime:time",
+    ] + select({
+        ":trace_requested": [":trace"],
+        "//conditions:default": [],
+    }),
+)

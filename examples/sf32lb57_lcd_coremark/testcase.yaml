@@ -1,0 +1,11 @@
+tests:
+  - id: sf32lb57_lcd.coremark.xip
+    description: Boot from NOR and validate both 240 MHz CoreMark runs.
+    tags: [hardware, coremark]
+    platform_allow: [sf32lb57-lcd]
+    integration_platforms: [sf32lb57-lcd]
+    depends_on: [mpi2_nor]
+    harness: pytest
+    harness_config:
+      pytest_root: pytest
+    timeout: 55

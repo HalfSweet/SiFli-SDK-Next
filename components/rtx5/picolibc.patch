@@ -1,0 +1,44 @@
+--- a/Source/rtx_thread.c
++++ b/Source/rtx_thread.c
+@@ -26,5 +26,5 @@
+ #include "rtx_lib.h"
+-
+-
++#include <picotls.h>
++
+ //  OS Runtime Object Memory Usage
+ #ifdef RTX_OBJ_MEM_USAGE
+@@ -492,4 +492,5 @@
+   thread->state = osRtxThreadRunning;
+   SetPrivileged((bool_t)((thread->attr & osThreadPrivileged) != 0U));
++  _set_tls((uint8_t *)thread->stack_mem + thread->stack_size);
+   osRtxInfo.thread.run.next = thread;
+   EvrRtxThreadSwitched(thread);
+@@ -874,2 +875,11 @@
++  // Keep the initial frame and guard (72 bytes) below the TLS block.
++  // RTX stack tops are 8-byte aligned, so padding costs at most tls_align - 8.
++  const uint32_t tls_align = (_tls_align() < 8U) ? 8U : _tls_align();
++  if (((stack_size != 0U) ? stack_size : osRtxConfig.thread_stack_size)
++      < (64U + tls_align + _tls_size())) {
++    EvrRtxThreadError(NULL, osRtxErrorInvalidThreadStack);
++    return NULL;
++  }
++
+   // Allocate object memory if not provided
+   if (thread == NULL) {
+@@ -972,3 +982,8 @@
+   if (thread != NULL) {
++    // Allocate TLS from the high end before setting up the downward stack.
++    uintptr_t tls = ((uintptr_t)stack_mem + stack_size - _tls_size()) & ~(tls_align - 1U);
++    stack_size = tls - (uintptr_t)stack_mem;
++    _init_tls((void *)tls);
++
+     // Initialize control block
+     //lint --e{923}  --e{9078} "cast between pointers and unsigned int"
+@@ -2413,2 +2428,6 @@
++  if (osRtxInfo.thread.idle == NULL) {
++    return FALSE;
++  }
++
+   // Create Timer Thread
+   if (osRtxConfig.timer_setup != NULL) {

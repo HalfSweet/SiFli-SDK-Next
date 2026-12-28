@@ -1,0 +1,10 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "sht30",
+    srcs = ["sht30.c"],
+    hdrs = ["sht30.h"],
+    implementation_deps = ["//components/runtime:time"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/i2c_master"],
+)

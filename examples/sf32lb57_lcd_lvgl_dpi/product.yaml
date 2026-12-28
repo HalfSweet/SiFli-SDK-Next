@@ -1,0 +1,16 @@
+format: 1
+board: sf32lb57-lcd
+run_timeout_s: 20
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      mpu:
+        policy: {}
+      psram:
+        primary: {controller: mpi1}
+      memory:
+        scanout: {region: primary, size: 4194304, cache: uncached, masters: [lcdc], reserved: true}

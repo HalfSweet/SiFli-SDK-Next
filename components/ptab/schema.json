@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/table",
+  "$defs": {
+    "table": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "chip", "partitions"],
+      "properties": {
+        "version": {"enum": [3, "3"]},
+        "chip": {"type": "string", "minLength": 1},
+        "memory": {"type": "array", "items": {"$ref": "#/$defs/device"}},
+        "partitions": {"type": "array", "items": {"$ref": "#/$defs/partition"}}
+      }
+    },
+    "overlay": {
+      "type": "object", "additionalProperties": false, "required": ["partitions"],
+      "properties": {
+        "partitions": {"type": "array", "items": {"$ref": "#/$defs/patch"}}
+      }
+    },
+    "quantity": {
+      "oneOf": [
+        {"type": "integer", "minimum": 0, "maximum": 4294967296},
+        {"type": "string", "pattern": "^\\s*(0[xX][0-9a-fA-F]+|[0-9]+(\\s*[kKmMgG][bB]?)?)\\s*$"}
+      ]
+    },
+    "device": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type"],
+      "oneOf": [{"required": ["mpi"]}, {"required": ["sdmmc"]}, {"required": ["name"]}],
+      "properties": {
+        "mpi": {"type": "string", "pattern": "^mpi[1-9][0-9]*$"},
+        "sdmmc": {"type": "string", "pattern": "^sdmmc[1-9][0-9]*$"},
+        "name": {"type": "string", "pattern": "^(mpi|sdmmc)[1-9][0-9]*$"},
+        "type": {"enum": ["nor", "nand", "psram", "sd", "sdmmc", "emmc"]},
+        "size": {"$ref": "#/$defs/quantity"},
+        "block_size": {"$ref": "#/$defs/quantity"}
+      }
+    },
+    "selector": {
+      "type": "object", "additionalProperties": false, "required": ["section"],
+      "properties": {"object": {"type": "string"}, "section": {"type": "string"}}
+    },
+    "identifier": {"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"},
+    "partition": {
+      "$ref": "#/$defs/patch",
+      "required": ["type", "region", "size"],
+      "not": {"required": ["op"]}
+    },
+    "patch": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "op": {"type": ["string", "null"]},
+        "name": {"$ref": "#/$defs/identifier"},
+        "type": {"type": "string"},
+        "subtype": {"type": ["string", "null"]},
+        "core": {"type": ["string", "null"]},
+        "region": {"type": "string"},
+        "offset": {"$ref": "#/$defs/quantity"},
+        "size": {"$ref": "#/$defs/quantity"},
+        "exec": {
+          "type": ["object", "null"], "additionalProperties": false, "required": ["region"],
+          "properties": {"region": {"type": "string"}, "offset": {"$ref": "#/$defs/quantity"}}
+        },
+        "aliases": {
+          "oneOf": [
+            {"type": "null"}, {"$ref": "#/$defs/identifier"},
+            {"type": "array", "items": {"$ref": "#/$defs/identifier"}}
+          ]
+        },
+        "attrs": {"type": ["object", "null"], "propertyNames": {"$ref": "#/$defs/identifier"}},
+        "sections": {
+          "oneOf": [
+            {"type": "null"}, {"$ref": "#/$defs/selector"},
+            {"type": "array", "items": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/selector"}]}}
+          ]
+        }
+      }
+    }
+  }
+}

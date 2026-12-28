@@ -1,0 +1,6 @@
+format: 1
+link:
+  entry: bootloader.c
+checks:
+  - assert: 'core == "hcpu" && runtime == "baremetal"'
+    message: The NOR loader requires a bare-metal HCPU

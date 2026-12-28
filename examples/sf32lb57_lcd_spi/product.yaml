@@ -1,0 +1,17 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    peripherals: [uart1]
+    components:
+      startup: {}
+      app_entry: {}
+      dma:
+        first:  {channel: dma1_ch1}
+        second: {channel: dma1_ch5}
+      log: {}
+      spi_master:
+        # For wired loopback, free PA24/25/28/29 (including the camera),
+        # connect PA24 to PA25 and set loopback to false.
+        test: {controller: spi1, loopback: true}

@@ -1,0 +1,26 @@
+"""littlefs core without its heap, console output or runners."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "littlefs",
+    srcs = [
+        "lfs.c",
+        "lfs_util.c",
+    ],
+    hdrs = [
+        "lfs.h",
+        "lfs_util.h",
+    ],
+    # LFS_THREADSAFE adds members to lfs_config, so consumers need it too.
+    defines = [
+        "LFS_NO_ASSERT",
+        "LFS_NO_DEBUG",
+        "LFS_NO_ERROR",
+        "LFS_NO_MALLOC",
+        "LFS_NO_WARN",
+        "LFS_THREADSAFE",
+    ],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)

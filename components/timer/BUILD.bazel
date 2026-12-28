@@ -1,0 +1,77 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+# The BSP host tests supply a simulated timer with the same public API.
+cc_library(
+    name = "api",
+    hdrs = ["capture.h", "encoder.h", "pwm.h", "timer.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "timer",
+    srcs = ["internal.h", "timer.c"] + select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+        "//components/power:lock",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [":api"],
+)
+
+cc_library(
+    name = "pwm",
+    srcs = [
+        "internal.h",
+        "pwm.c",
+    ],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":timer"],
+)
+
+cc_library(
+    name = "capture",
+    srcs = [
+        "capture.c",
+        "internal.h",
+    ],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":timer"],
+)
+
+cc_library(
+    name = "encoder",
+    srcs = [
+        "encoder.c",
+        "internal.h",
+    ],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":timer"],
+)

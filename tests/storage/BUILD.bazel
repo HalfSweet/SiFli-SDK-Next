@@ -1,0 +1,43 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# Each test supplies its own partition table and cuts power at every NOR operation.
+[
+    cc_test(
+        name = name + "_test",
+        size = "small",
+        srcs = [name + "_test.c"],
+        linkstatic = True,
+        target_compatible_with = select({
+            "@platforms//os:linux": [],
+            "@platforms//os:macos": [],
+            "//conditions:default": ["@platforms//:incompatible"],
+        }),
+        deps = [
+            "//components/" + name,
+            "//components/flash",
+            "//components/flash/testing:fake_nor",
+        ] + deps,
+    )
+    for name, deps in {
+        "nvs": [],
+        "ota": [
+            "//components/bootloader:image",
+            "//components/crc:software",
+            "//components/flash:port",
+            "//components/ota:record",
+        ],
+    }.items()
+]
+
+py_test(
+    name = "storage_test",
+    size = "small",
+    srcs = ["storage_test.py"],
+    data = ["//examples/sf32lb57_lcd_storage:firmware"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

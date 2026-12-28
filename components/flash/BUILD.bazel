@@ -1,0 +1,48 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+HCPU = [
+    "//components/soc/sf32lb57x",
+    "//components/soc:hcpu",
+]
+
+cc_library(
+    name = "port",
+    hdrs = ["port.h"],
+)
+
+# BL2 also uses these commands from SRAM, without the partition API.
+cc_library(
+    name = "sf57",
+    srcs = ["sf57.c"],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/ll",
+        "//components/nor:controller",
+    ],
+    target_compatible_with = HCPU,
+    deps = [":port"],
+)
+
+# Host tests link //components/flash/testing:fake_nor instead of the port.
+cc_library(
+    name = "flash",
+    srcs = ["flash.c"],
+    hdrs = [
+        "flash.h",
+        "partitions.h",
+    ],
+    implementation_deps = [
+        ":port",
+        "//components/driver:port",
+    ] + select({
+        "@platforms//os:none": [":sf57"],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = select({
+        "@platforms//os:none": HCPU + ["//components/memory:xip"],
+        "//conditions:default": [],
+    }),
+    deps = ["//components/driver"],
+)

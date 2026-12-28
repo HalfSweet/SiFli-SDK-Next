@@ -1,0 +1,25 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+constraint_value(
+    name = "lab",
+    constraint_setting = "//components/boards:board",
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["board.yaml"])
+
+cc_library(
+    name = "runner",
+    srcs = ["runner.c"],
+    target_compatible_with = ["//components/soc/mps2_an505", "//components/soc:main"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/app_entry:runner_api",
+        "//components/fault",
+        "//components/output",
+        "//components/log:api",
+        "//components/log:stdio",
+        "@cmsis_core//:semihost",
+    ],
+    alwayslink = True,
+)

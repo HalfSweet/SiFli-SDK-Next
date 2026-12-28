@@ -1,0 +1,45 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load(":series.bzl", "silicon_series")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["model.py"])
+
+py_binary(
+    name = "merge",
+    srcs = ["model.py"],
+    main_module = "components.silicon_schema.model",
+    python_version = "3.14",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//tools:resource_lib",
+        "@host_deps//jsonschema",
+        "@host_deps//referencing",
+        "@host_deps//ruamel_yaml",
+    ],
+)
+
+silicon_series(
+    name = "SF32LB52x",
+    series = "sf32lb52",
+)
+
+silicon_series(
+    name = "SF32LB52_X",
+    series = "sf32lb52",
+)
+
+silicon_series(
+    name = "SF32LB56x",
+    series = "sf32lb56",
+)
+
+silicon_series(
+    name = "SF32LB57x",
+    series = "sf32lb57",
+)
+
+silicon_series(
+    name = "SF32LB58x",
+    series = "sf32lb58",
+)

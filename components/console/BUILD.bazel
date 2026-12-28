@@ -1,0 +1,33 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+config_setting(
+    name = "enabled",
+    flag_values = {"//bazel:features": "console.enabled"},
+)
+
+# Overrides the weak text sink and fault report of the image.
+cc_library(
+    name = "console",
+    srcs = ["console.c"],
+    hdrs = ["console.h"],
+    defines = ["SF_CONFIGURE_CONSOLE"],
+    implementation_deps = [
+        "//components/fault",
+        "//components/runtime:mutex",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [
+        "//components/log:api",
+        "//components/log:stdio",
+        "//components/pinmux",
+        "//components/uart",
+        "//components/uart_driver",
+    ],
+    alwayslink = True,
+)

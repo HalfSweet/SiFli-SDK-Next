@@ -1,0 +1,10 @@
+load("@sf32lb57_lcd_coremark_plan//:plan.bzl", "PLAN")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application")
+load("@sifli_sdk//components/coremark:defs.bzl", "benchmark_image")
+
+exports_files(["product.yaml", "main.c"])
+
+firmware_application(
+    app = benchmark_image(PLAN, deps = ["@sifli_sdk//components/boards/sf32lb57-lcd:runner"]),
+    plan = PLAN,
+)

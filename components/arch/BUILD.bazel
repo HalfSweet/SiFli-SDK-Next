@@ -1,0 +1,5 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_setting(name = "processor")
+
+constraint_setting(name = "abi")

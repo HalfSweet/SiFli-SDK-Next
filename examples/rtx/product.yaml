@@ -1,0 +1,11 @@
+format: 1
+board: lab
+images:
+  app:
+    core: main
+    runtime: rtx5
+    components:
+      startup: {}
+      app_entry: {}
+      pulse:
+        heartbeat: {pin: probe, period_ms: 10, cycles: 2, trace: true}

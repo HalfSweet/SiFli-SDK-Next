@@ -1,0 +1,21 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["firmware.ld.tpl"])
+
+cc_library(
+    name = "startup",
+    srcs = ["startup_cm33.c"],
+    local_defines = select({
+        "//components/memory:xip": ["SF_XIP"],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    deps = [
+        "//components/cmsis",
+        "//components/cxx",
+        "//components/fault",
+    ],
+    alwayslink = True,
+)

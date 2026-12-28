@@ -1,0 +1,26 @@
+load("@cpp_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:product.bzl", "firmware_image", "firmware_product")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "application",
+    srcs = ["main.cc"],
+    deps = [
+        "@sifli_sdk//components/boards/lab:runner",
+        "@sifli_sdk//components/cmsis",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:semaphore",
+        "@sifli_sdk//components/runtime:time",
+    ],
+)
+
+firmware_product(
+    name = "firmware",
+    images = {
+        name: firmware_image(deps = [":application"])
+        for name in PLAN["images"]
+    },
+    plan = PLAN,
+)

@@ -1,0 +1,40 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/peripherals:__subpackages__"],
+    deps = [
+        "//components/cmsis",
+        "//components/crc",
+        "//components/efuse",
+        "//components/gpio",
+        "//components/rng",
+        "//components/runtime:api",
+        "//components/timer:pwm",
+        "//components/wdt",
+    ] + select({
+        "//components/soc/sf32lb52x": ["//components/extdma"],
+        "//conditions:default": [],
+    }),
+)
+
+py_test(
+    name = "peripherals_test",
+    size = "small",
+    srcs = ["peripherals_test.py"],
+    data = [
+        "//examples/nano_extdma:firmware",
+        "//examples/nano_identity:firmware",
+        "//examples/nano_pwm:firmware",
+        "//tests/peripherals/sf32lb52:firmware",
+        "//tests/peripherals/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

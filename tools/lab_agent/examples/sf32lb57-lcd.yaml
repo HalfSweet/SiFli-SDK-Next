@@ -1,0 +1,12 @@
+# Copy to runner.local.yaml and set the UART device or USB serial number.
+runner:
+  name: local
+  host: 127.0.0.1
+  port: 8760
+testbed:
+  - id: sf32lb57_lcd_01
+    platform: sf32lb57-lcd
+    runner: local
+    console: {port: /dev/cu.REPLACE_ME, baud: 1000000}
+    flash: {method: sftool}
+    reset: {method: rts}

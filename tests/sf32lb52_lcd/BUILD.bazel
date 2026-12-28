@@ -1,0 +1,33 @@
+load("@sf32lb52_lcd_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+
+exports_files(["product.yaml"])
+
+# The hello example on the SF32LB52 board. Its own plan selects SF32LB57-LCD.
+cc_library(
+    name = "application",
+    srcs = ["//examples/hello:main.c"],
+    deps = [
+        "//components/runtime:api",
+        "//components/runtime:time",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(deps = [":application"]),
+    plan = PLAN,
+)
+
+py_test(
+    name = "boot_test",
+    size = "small",
+    srcs = ["boot_test.py"],
+    data = [":firmware"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

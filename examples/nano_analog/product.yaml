@@ -1,0 +1,10 @@
+format: 1
+board: nano
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    peripherals: [gpadc1]
+    components:
+      startup: {}
+      app_entry: {}

@@ -1,0 +1,122 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "api",
+    hdrs = ["uart_driver.h"],
+    deps = ["//components/driver"],
+)
+
+TARGET = select({
+    "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+    "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+SRCS = [
+    "port.h",
+    "uart_driver.c",
+]
+
+cc_library(
+    name = "uart_driver",
+    srcs = SRCS,
+    implementation_deps = [
+        "//components/dma:api",
+        "//components/driver:port",
+        "//components/uart",
+    ],
+    target_compatible_with = TARGET,
+    deps = [":api"],
+)
+
+cc_library(
+    name = "dma",
+    srcs = [
+        "port.h",
+        "uart_async.c",
+        "uart_dma.c",
+    ],
+    hdrs = ["uart_dma.h"],
+    implementation_deps = [
+        "//components/dma",
+        "//components/driver:port",
+        "//components/power:lock",
+        "//components/uart",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        ":api",
+        ":uart_driver",
+        "//components/driver",
+    ],
+)
+
+cc_test(
+    name = "uart_driver_test",
+    size = "small",
+    srcs = SRCS + ["uart_driver_test.c"],
+    deps = [
+        ":api",
+        "//components/dma:api",
+        "//components/driver:port",
+        "//components/uart:fake_sf32lb57",
+    ],
+)
+
+cc_test(
+    name = "uart_dma_test",
+    size = "small",
+    srcs = SRCS + [
+        "uart_dma.c",
+        "uart_dma.h",
+        "uart_dma_test.c",
+    ],
+    deps = [
+        ":api",
+        "//components/dma:api",
+        "//components/driver:port",
+        "//components/uart:fake_sf32lb57",
+    ],
+)
+
+cc_test(
+    name = "uart_async_test",
+    size = "small",
+    srcs = SRCS + [
+        "uart_async.c",
+        "uart_async_test.c",
+        "uart_dma.c",
+        "uart_dma.h",
+    ],
+    deps = [
+        ":api",
+        "//components/dma:api",
+        "//components/driver:port",
+        "//components/power:lock",
+        "//components/uart:fake_sf32lb57",
+    ],
+)
+
+[
+    cc_test(
+        name = "uart_multi_" + family + "_test",
+        size = "small",
+        srcs = SRCS + [
+            "uart_async.c",
+            "uart_dma.c",
+            "uart_dma.h",
+            "uart_multi_test.c",
+        ],
+        deps = [
+            ":api",
+            "//components/dma:api",
+            "//components/driver:port",
+            "//components/power:lock",
+            "//components/uart:fake_" + family,
+        ],
+    )
+    for family in ["sf32lb52", "sf32lb57"]
+]

@@ -1,0 +1,6 @@
+# Keep the SDK default or uncomment one littlefs source for the standalone project.
+littlefs = use_extension("@sifli_sdk//components/littlefs:extensions.bzl", "littlefs")
+
+# littlefs.release(version = "2.11.2")
+
+# littlefs.local(path = "../littlefs")

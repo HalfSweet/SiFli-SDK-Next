@@ -1,0 +1,13 @@
+# The part supplies the register map. The image runs on every SF32LB52x.
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    peripherals: [uart1]
+    components:
+      startup: {}
+      dma:
+        rx: {channel: dma1_ch1}
+        tx: {channel: dma1_ch2}

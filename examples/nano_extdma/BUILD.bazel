@@ -1,0 +1,20 @@
+load("@nano_extdma_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application", "firmware_image")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/extdma",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ],
+)
+
+firmware_application(
+    app = firmware_image(deps = [":application"]),
+    plan = PLAN,
+)

@@ -1,0 +1,5 @@
+# A board constraint identifies the physical target and has no code dependencies.
+constraint_setting(
+    name = "board",
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,31 @@
+"""Picolibc size-optimized Arm headers and the M33 multilibs."""
+
+load("@bazel_skylib//rules/directory:directory.bzl", "directory")
+load("@bazel_skylib//rules/directory:subdirectory.bzl", "subdirectory")
+
+package(default_visibility = ["//visibility:public"])
+
+directory(
+    name = "headers",
+    srcs = glob(["include/**"], exclude = ["include/release/**"]),
+)
+
+MULTILIBS = {
+    "aapcs_vfp": "lib/thumb/v8-m.main+fp/hard",
+    "aapcs_soft": "lib/thumb/v8-m.main/nofp",
+}
+
+directory(
+    name = "libraries",
+    srcs = [
+        path + "/lib" + lib + ".a"
+        for path in MULTILIBS.values()
+        for lib in ["c", "m"]
+    ],
+)
+
+[subdirectory(
+    name = abi,
+    parent = ":libraries",
+    path = path,
+) for abi, path in MULTILIBS.items()]

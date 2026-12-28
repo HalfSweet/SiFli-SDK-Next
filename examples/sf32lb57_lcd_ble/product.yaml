@@ -1,0 +1,21 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      bluetooth:
+        beacon: {local_name: SiFli-57-LL}
+      pulse:
+        blue:  {pin: blue, cycles: 1, period_ms: 1000, duty_percent: 80, trace: true}
+        green: {pin: green, cycles: 1, period_ms: 1000, duty_percent: 80, trace: true}
+        red:   {pin: red, cycles: 1, period_ms: 1000, duty_percent: 80, trace: true}
+  lcpu:
+    core: lcpu
+    runtime: baremetal
+    embedded_in: app
+    rom: bluetooth
+    components:
+      ble_controller: {}

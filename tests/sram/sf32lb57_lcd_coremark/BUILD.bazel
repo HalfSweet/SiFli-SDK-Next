@@ -1,0 +1,12 @@
+load("@sf32lb57_lcd_coremark_sram_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application")
+load("//components/coremark:defs.bzl", "benchmark_image")
+
+firmware_application(
+    app = benchmark_image(
+        PLAN,
+        deps = ["//components/boards/sf32lb57-lcd:runner"],
+        main = "//examples/sf32lb57_lcd_coremark:main.c",
+    ),
+    plan = PLAN,
+)

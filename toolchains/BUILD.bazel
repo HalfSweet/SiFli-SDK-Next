@@ -1,0 +1,43 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
+load(":installed.bzl", "COMPILERS")
+load(":m33.bzl", "declare_m33")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "atfe.BUILD.bazel",
+    "gnu.BUILD.bazel",
+    "picolibc.BUILD.bazel",
+])
+
+string_flag(
+    name = "compiler",
+    build_setting_default = "gcc",
+    values = ["gcc", "atfe"],
+)
+
+config_setting(
+    name = "use_gcc",
+    flag_values = {":compiler": "gcc"},
+)
+
+config_setting(
+    name = "use_atfe",
+    flag_values = {":compiler": "atfe"},
+)
+
+# Every other compilation mode builds for size.
+config_setting(
+    name = "debug",
+    values = {"compilation_mode": "dbg"},
+)
+
+[declare_m33(
+    name = tool + "_" + host,
+    compiler = tool,
+    repository = "@" + compiler.prefix + host,
+    execution = [
+        "@platforms//os:" + host.split("_", 1)[0],
+        "@platforms//cpu:" + host.split("_", 1)[1],
+    ],
+) for tool, compiler in COMPILERS.items() for host in compiler.hosts]

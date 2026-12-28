@@ -1,0 +1,10 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [channel]
+  properties:
+    channel: {type: string, pattern: '^[a-z][a-z0-9_]*$', title: DMA channel}
+claims:
+  lease: {kind: dma, bind: cfg.channel}

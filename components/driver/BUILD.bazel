@@ -1,0 +1,19 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "driver",
+    hdrs = ["error.h", "event.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "port",
+    srcs = ["port.c"],
+    hdrs = ["port.h"],
+    implementation_deps = ["//components/power:lock"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":driver",
+        "//components/runtime:mutex",
+    ],
+)

@@ -1,0 +1,15 @@
+format: 1
+board: lab
+images:
+  ui:
+    core: main
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+  compact:
+    core: main
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}

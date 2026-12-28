@@ -1,0 +1,22 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "sf32lb57x",
+    constraint_setting = "//components/soc:soc",
+)
+
+config_setting(
+    name = "hcpu",
+    constraint_values = [
+        ":sf32lb57x",
+        "//components/soc:hcpu",
+    ],
+)
+
+config_setting(
+    name = "lcpu",
+    constraint_values = [
+        ":sf32lb57x",
+        "//components/soc:lcpu",
+    ],
+)

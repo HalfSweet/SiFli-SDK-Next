@@ -1,0 +1,57 @@
+--- a/barebones/ee_printf.c
++++ b/barebones/ee_printf.c
+@@ -662,39 +662,15 @@
+-void
+-uart_send_char(char c)
+-{
+-#error "You must implement the method uart_send_char to use this file!\n";
+-    /*	Output of a char to a UART usually follows the following model:
+-            Wait until UART is ready
+-            Write char to UART
+-            Wait until UART is done
+-
+-            Or in code:
+-            while (*UART_CONTROL_ADDRESS != UART_READY);
+-            *UART_DATA_ADDRESS = c;
+-            while (*UART_CONTROL_ADDRESS != UART_READY);
+-
+-            Check the UART sample code on your platform or the board
+-       documentation.
+-    */
+-}
+-
+-int
+-ee_printf(const char *fmt, ...)
+-{
+-    char    buf[1024], *p;
+-    va_list args;
+-    int     n = 0;
+-
+-    va_start(args, fmt);
+-    ee_vsprintf(buf, fmt, args);
+-    va_end(args);
+-    p = buf;
+-    while (*p)
+-    {
+-        uart_send_char(*p);
+-        n++;
+-        p++;
+-    }
+-
+-    return n;
+-}
++/* Send each formatted message through the selected board's log sink. */
++extern void sf_coremark_report(const char *text);
++
++int
++ee_printf(const char *fmt, ...)
++{
++    char    buf[1024];
++    va_list args;
++
++    va_start(args, fmt);
++    int n = ee_vsprintf(buf, fmt, args);
++    va_end(args);
++    sf_coremark_report(buf);
++    return n;
++}

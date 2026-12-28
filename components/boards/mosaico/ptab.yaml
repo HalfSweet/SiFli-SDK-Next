@@ -1,0 +1,6 @@
+# Mosaico core board. The offsets are the same as on SF32LB57-LCD, on the MPI3 NOR.
+version: 3
+chip: SF32LB57EYBBN6
+partitions:
+  - {name: calibration, type: data, subtype: calibration, region: mpi3, offset: 0x8000, size: 8KB}
+  - {name: main, type: app, subtype: factory, core: HCPU, region: mpi3, offset: 0x20000, size: 7MB}

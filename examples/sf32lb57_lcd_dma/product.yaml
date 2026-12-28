@@ -1,0 +1,11 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      dma:
+        first:  {channel: dma1_ch1}
+        second: {channel: dma1_ch5}

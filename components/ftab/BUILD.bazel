@@ -1,0 +1,52 @@
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+exports_files(["format.py", "generate.py"])
+
+py_library(
+    name = "format",
+    srcs = ["format.py"],
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "generator",
+    srcs = ["generate.py"],
+    visibility = ["//visibility:public"],
+    deps = [":format"],
+)
+
+py_binary(
+    name = "generate",
+    main_module = "components.ftab.generate",
+    python_version = "3.14",
+    visibility = ["//visibility:public"],
+    deps = [":generator"],
+)
+
+py_binary(
+    name = "header",
+    srcs = ["header.py"],
+    main_module = "components.ftab.header",
+    python_version = "3.14",
+    deps = [":format"],
+)
+
+run_binary(
+    name = "wire_format",
+    args = ["$(location wire_format.h)"],
+    outs = ["wire_format.h"],
+    tool = ":header",
+)
+
+cc_library(
+    name = "ftab",
+    srcs = [
+        "ftab.c",
+        "wire_format.h",
+    ],
+    hdrs = ["ftab.h"],
+    visibility = ["//visibility:public"],
+)

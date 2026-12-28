@@ -1,0 +1,12 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [controller, loopback, dma]
+  properties:
+    controller: {type: string, pattern: '^[a-z][a-z0-9_]*$', title: SPI controller}
+    loopback: {type: boolean, default: false, title: Internal loopback}
+    dma: {type: boolean, default: false, title: Full-duplex DMA}
+claims:
+  controller: {kind: peripheral, bind: cfg.controller}

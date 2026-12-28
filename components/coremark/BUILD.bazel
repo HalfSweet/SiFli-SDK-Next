@@ -1,0 +1,46 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files([
+    "component.yaml",
+    "eembc.BUILD.bazel",
+    "log.patch",
+])
+
+config_setting(
+    name = "optimize_fast",
+    flag_values = {"//bazel:features": "coremark.fast"},
+)
+
+config_setting(
+    name = "optimize_size",
+    flag_values = {"//bazel:features": "coremark.size"},
+)
+
+cc_library(
+    name = "coremark",
+    srcs = [
+        "core_portme.c",
+        "core_portme.h",
+        "@eembc_coremark//:sources",
+    ],
+    hdrs = ["benchmark.h"],
+    copts = select({
+        ":optimize_fast": ["-Ofast"],
+        ":optimize_size": ["-Os"],
+        "//conditions:default": ["-O3"],
+    }),
+    includes = ["."],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/log:api",
+        "@eembc_coremark//:headers",
+    ],
+    linkopts = ["-lm"],
+    target_compatible_with = [
+        "//components/arch/arm:cortex_m33",
+    ] + select({
+        "//components/runtime:baremetal": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+)

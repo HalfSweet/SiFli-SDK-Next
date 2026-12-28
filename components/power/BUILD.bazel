@@ -1,0 +1,28 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "lock",
+    srcs = ["lock.c"],
+    hdrs = ["lock.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "power",
+    srcs = ["power.c"],
+    hdrs = ["power.h"],
+    implementation_deps = [
+        ":lock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/lptim",
+        "//components/runtime:tick",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

@@ -1,0 +1,108 @@
+"""SiFli-Bluetooth HCI types, host sources and prebuilt libraries."""
+
+load("@rules_cc//cc:cc_import.bzl", "cc_import")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# The H4 client uses wire definitions only, with no RT-Thread dependencies.
+cc_library(
+    name = "hci_types",
+    hdrs = ["zephyr_bt/include/zephyr/bluetooth/hci_types.h"],
+    defines = ["SIFLI_FREESTANDING_HCI"],
+    strip_include_prefix = "zephyr_bt/include",
+)
+
+# Host stack variants are mutually exclusive. Consumers supply the required OS port.
+[
+    cc_import(
+        name = name,
+        hdrs = glob(["include/**/*.h"]),
+        includes = ["include"],
+        static_library = "lib/lib_bt_gcc" + suffix + ".a",
+        target_compatible_with = [
+            "@platforms//cpu:armv8-m",
+            "@sifli_sdk//components/soc:hcpu",
+            "@sifli_sdk//components/arch/arm:aapcs_vfp_short",
+        ],
+    )
+    for name, suffix in [
+        ("host", ""),
+        ("host_lite", "_lite"),
+        ("host_transport", "_tran_only"),
+    ]
+]
+
+[
+    filegroup(
+        name = directory,
+        srcs = glob([directory + "/**"]),
+    )
+    for directory in ["include", "lib", "patch", "porting", "service", "zephyr_bt", "tools"]
+]
+
+# Peripheral-only Zephyr Host from the same archive. The consumer supplies
+# kernel primitives and an HCI driver instead of linking the RT-Thread port.
+cc_library(
+    name = "host_headers",
+    hdrs = glob(
+        [
+            "zephyr_bt/include/**/*.h",
+            "zephyr_bt/host/**/*.h",
+            "zephyr_bt/common/*.h",
+            "zephyr_bt/crypto/*.h",
+            "zephyr_bt/settings/**/*.h",
+        ],
+        exclude = ["zephyr_bt/include/rtt4zephyr.h"],
+    ),
+    includes = [
+        "zephyr_bt",
+        "zephyr_bt/include",
+        "zephyr_bt/host",
+    ],
+)
+
+_HOST_SOURCES = [
+    "zephyr_bt/common/addr.c",
+    "zephyr_bt/host/addr.c",
+    "zephyr_bt/host/adv.c",
+    "zephyr_bt/host/att.c",
+    "zephyr_bt/host/buf.c",
+    "zephyr_bt/host/conn.c",
+    "zephyr_bt/host/data.c",
+    "zephyr_bt/host/gatt.c",
+    "zephyr_bt/host/hci_common.c",
+    "zephyr_bt/host/hci_core.c",
+    "zephyr_bt/host/id.c",
+    "zephyr_bt/host/l2cap.c",
+    "zephyr_bt/host/uuid.c",
+    "zephyr_bt/net_buf/buf.c",
+    "zephyr_bt/net_buf/buf_simple.c",
+]
+
+filegroup(
+    name = "host_sources",
+    srcs = _HOST_SOURCES + ["zephyr_bt/host/smp_null.c"],
+)
+
+# Adds LE Secure Connections pairing and the settings tree that keeps bonds.
+filegroup(
+    name = "host_secure_sources",
+    srcs = _HOST_SOURCES + [
+        "zephyr_bt/common/rpa.c",
+        "zephyr_bt/crypto/bt_crypto.c",
+        "zephyr_bt/crypto/bt_crypto_tc.c",
+        "zephyr_bt/host/ecc.c",
+        "zephyr_bt/host/keys.c",
+        "zephyr_bt/host/settings.c",
+        "zephyr_bt/host/smp.c",
+        "zephyr_bt/settings/src/settings.c",
+        "zephyr_bt/settings/src/settings_init.c",
+        "zephyr_bt/settings/src/settings_store.c",
+        "zephyr_bt/tinycrypt/aes_encrypt.c",
+        "zephyr_bt/tinycrypt/cmac_mode.c",
+        "zephyr_bt/tinycrypt/utils.c",
+        "zephyr_bt/utils/dec.c",
+        "zephyr_bt/utils/hex.c",
+    ],
+)

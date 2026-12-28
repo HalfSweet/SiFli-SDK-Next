@@ -1,0 +1,38 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "registry",
+    srcs = ["psram.c"],
+    hdrs = [
+        "port.h",
+        "psram.h",
+    ],
+    visibility = ["//tests:__pkg__"],
+)
+
+cc_library(
+    name = "psram",
+    srcs = ["sf57.c"],
+    hdrs = ["sf57.h"],
+    defines = ["SF_CONFIGURE_PSRAM"],
+    implementation_deps = [
+        "//components/clock:chip",
+        "//components/ll",
+        "//components/pinmux",
+    ],
+    target_compatible_with = [
+        "//components/soc/sf32lb57x",
+        "//components/soc:hcpu",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":registry"],
+)
+
+cc_test(
+    name = "psram_test",
+    size = "small",
+    srcs = ["psram_test.c"],
+    visibility = ["//visibility:public"],
+    deps = [":registry"],
+)

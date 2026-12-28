@@ -1,0 +1,49 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["cmsis.BUILD.bazel"])
+
+# Describe the hardware to CMSIS-Core. Kernel policy and FP ABI are independent.
+cc_library(
+    name = "cmsis",
+    hdrs = ["cm33.h"],
+    textual_hdrs = ["device_irqs.h"],
+    defines = select({
+        "//components/soc/sf32lb52x": [
+            "SF32LB52X",
+            "SOC_BF0_HCPU",
+            "SF_CM33_REV=0x0000u",
+            "SF_CM33_ICACHE=1u",
+            "SF_CM33_DCACHE=1u",
+            "SF_CM33_FPU=1u",
+            "SF_CM33_SAU=0u",
+        ],
+        "//components/soc/sf32lb57x:lcpu": [
+            "SF32LB57X",
+            "SOC_BF0_LCPU",
+            "SF_CM33_REV=0x0000u",
+            "SF_CM33_FPU=0u",
+            "SF_CM33_SAU=0u",
+        ],
+        "//components/soc/sf32lb57x:hcpu": [
+            "SF32LB57X",
+            "SOC_BF0_HCPU",
+            "SF_CM33_REV=0x0004u",
+            "SF_CM33_ICACHE=1u",
+            "SF_CM33_DCACHE=1u",
+            "SF_CM33_FPU=1u",
+            "SF_CM33_SAU=1u",
+        ],
+        "//components/soc/mps2_an505": [
+            "SF_CM33_REV=0x0000u",
+            "SF_CM33_FPU=1u",
+            "SF_CM33_SAU=1u",
+        ],
+    }),
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    deps = [
+        "//components/clock",
+        "@cmsis_core//:core",
+    ],
+)

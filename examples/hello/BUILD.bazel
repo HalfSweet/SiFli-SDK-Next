@@ -1,0 +1,22 @@
+load("@hello_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+
+exports_files([
+    "main.c",
+    "product.yaml",
+])
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(deps = [":application"]),
+    plan = PLAN,
+)

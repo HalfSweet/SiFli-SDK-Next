@@ -1,0 +1,55 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "api",
+    hdrs = ["spi_master.h"],
+    deps = [
+        "//components/driver",
+        "//components/spi:cs",
+    ],
+)
+
+SRCS = [
+    "port.h",
+    "spi1.c",
+    "spi2.c",
+    "transfer.c",
+    "spi_master.c",
+]
+
+cc_library(
+    name = "spi_master",
+    srcs = SRCS,
+    implementation_deps = [
+        "//components/dma",
+        "//components/driver:port",
+        "//components/spi",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [":api"],
+)
+
+[
+    cc_test(
+        name = name,
+        size = "small",
+        srcs = SRCS + ["spi_master_test.c"],
+        deps = [
+            ":api",
+            "//components/dma:api",
+            "//components/driver:port",
+            fake,
+        ],
+    )
+    for name, fake in [
+        ("spi_master_test", "//components/spi:fake_spi"),
+        ("spi_master52_test", "//components/spi:fake_spi52"),
+    ]
+]

@@ -1,0 +1,3 @@
+# Settings storage behind the application, used by the bonds preset.
+partitions:
+  - {op: add, name: nvs, type: data, subtype: nvs, region: mpi2, offset: 0x720000, size: 16KB}

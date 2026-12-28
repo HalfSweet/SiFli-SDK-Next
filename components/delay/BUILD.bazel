@@ -1,0 +1,13 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "delay",
+    srcs = ["systick.c"],
+    hdrs = ["delay.h"],
+    implementation_deps = ["//components/cmsis"],
+    target_compatible_with = [
+        "//components/arch/arm:cortex_m33",
+        "@platforms//os:none",
+    ],
+    visibility = ["//visibility:public"],
+)

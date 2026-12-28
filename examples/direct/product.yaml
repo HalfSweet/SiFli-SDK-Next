@@ -1,0 +1,12 @@
+# A Silicon-only bring-up probe, with no SDK board or runtime code.
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      cmsis: {}
+      delay: {}
+      gpio: {}

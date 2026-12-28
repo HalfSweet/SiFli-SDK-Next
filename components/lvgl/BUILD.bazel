@@ -1,0 +1,37 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//bazel:native_config.bzl", "native_config")
+
+exports_files([
+    "blend-9.3.patch",
+    "tlsf.patch",
+    "upstream.BUILD.bazel",
+])
+
+native_config(
+    header = "defaults/lv_conf.h",
+    setting = True,
+)
+
+cc_library(
+    name = "lvgl",
+    srcs = ["@lvgl_src//:sources"],
+    # These must also reach every consumer of lvgl.h.
+    defines = ["LV_CONF_INCLUDE_SIMPLE", "LV_KCONFIG_IGNORE"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":config",
+        "@lvgl_src//:headers",
+    ],
+)
+
+cc_test(
+    name = "lvgl_test",
+    size = "small",
+    srcs = ["lvgl_test.c"],
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":lvgl"],
+)

@@ -1,0 +1,35 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "baremetal",
+    srcs = ["baremetal.c"],
+    target_compatible_with = ["@platforms//os:none"],
+    visibility = ["//components/runtime:__pkg__"],
+    deps = [
+        "//components/cmsis",
+        "//components/runtime:api",
+        "//components/runtime:tick",
+        "//components/runtime:time",
+        "//components/delay",
+    ],
+)
+
+cc_library(
+    name = "mutex_port",
+    hdrs = ["sf_mutex_port.h"],
+    includes = ["."],
+    target_compatible_with = ["@platforms//os:none"],
+    visibility = ["//components/runtime:__pkg__"],
+)
+
+cc_library(
+    name = "sem_port",
+    hdrs = ["sf_sem_port.h"],
+    includes = ["."],
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//components/runtime:__pkg__"],
+    deps = [
+        "//components/cmsis",
+        "//components/delay",
+    ],
+)

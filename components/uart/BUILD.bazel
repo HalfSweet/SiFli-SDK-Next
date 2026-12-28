@@ -1,0 +1,47 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "uart",
+    srcs = select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    hdrs = ["dma.h", "uart.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/ll",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = ["//components/driver"],
+)
+
+# Exercise each family against the same host register model.
+[
+    cc_library(
+        name = "fake_" + family,
+        testonly = True,
+        srcs = [
+            family + ".c",
+            "testing/hardware.c",
+        ],
+        hdrs = [
+            "dma.h",
+            "testing/ll_usart.h",
+            "uart.h",
+        ],
+        includes = ["testing"],
+        visibility = ["//components/uart_driver:__pkg__"],
+        deps = [
+            "//components/clock",
+            "//components/driver",
+        ],
+    )
+    for family in ["sf32lb52", "sf32lb57"]
+]

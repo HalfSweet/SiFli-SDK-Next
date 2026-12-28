@@ -1,0 +1,12 @@
+format: 1
+board: nano
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      dma:
+        first:  {channel: dma1_ch1}
+        second: {channel: dma1_ch5}

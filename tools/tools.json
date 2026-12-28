@@ -1,0 +1,136 @@
+{
+  "profiles": {
+    "default": [
+      "bazel",
+      "sftool",
+      "gcc",
+      "picolibc"
+    ],
+    "build": [
+      "bazel",
+      "gcc",
+      "picolibc"
+    ]
+  },
+  "tools": {
+    "bazel": {
+      "kind": "executable",
+      "assets": {
+        "darwin-arm64": {
+          "url": "https://releases.bazel.build/{version}/release/bazel-{version}-darwin-arm64",
+          "sha256": "948a7186641f601c83344b63b88bc6943025585f2bb7f407e19cface5fe4aa3b"
+        },
+        "darwin-x86_64": {
+          "url": "https://releases.bazel.build/{version}/release/bazel-{version}-darwin-x86_64",
+          "sha256": "27ecdc90ea1e34b8a96950128130e398f3a3e18b16608d1fc9f4101a80eb2c46"
+        },
+        "linux-arm64": {
+          "url": "https://releases.bazel.build/{version}/release/bazel-{version}-linux-arm64",
+          "sha256": "afc9f702112df02edb44344c0671b3ad3afa34a9841bd2cc486b61a1ff605e30"
+        },
+        "linux-x86_64": {
+          "url": "https://releases.bazel.build/{version}/release/bazel-{version}-linux-x86_64",
+          "sha256": "9860da9c9386bbc023feed8f43af3105d338727d77b644fa6aeca45a4a11957c"
+        },
+        "windows-x86_64": {
+          "url": "https://releases.bazel.build/{version}/release/bazel-{version}-windows-x86_64.exe",
+          "sha256": "461125dd78dd8c3c27eaf7caacf1c28b3e14062e1a42765c865738209dc820d0"
+        }
+      }
+    },
+    "sftool": {
+      "kind": "executable",
+      "version": "0.2.7",
+      "assets": {
+        "darwin-arm64": {
+          "url": "https://github.com/OpenSiFli/sftool/releases/download/{version}/sftool-{version}-aarch64-apple-darwin.tar.xz",
+          "sha256": "7b470b32890b421cfe5adf6f7c97c41f6043f9e05928f0f9ba1bb590eb5f2a49",
+          "executable_sha256": "4de2855c06bfc71f3576cc52782f255818a9b716c8a490c37efa8ebf9f8de5ea"
+        },
+        "darwin-x86_64": {
+          "url": "https://github.com/OpenSiFli/sftool/releases/download/{version}/sftool-{version}-x86_64-apple-darwin.tar.xz",
+          "sha256": "ac0f0d90b96942a0ff405c5329f64b013463737e25e4bd47e771f69ea8415858",
+          "executable_sha256": "8726462c45e17a0b663492fcb4b5aee98f63579480e47909f52d7b38834d7f30"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/OpenSiFli/sftool/releases/download/{version}/sftool-{version}-aarch64-unknown-linux-gnu.tar.xz",
+          "sha256": "7f5216e1a4d12f4d71d3b644e83d7ac45ac814044d523c8f969057dd7554405f",
+          "executable_sha256": "95147f2754a9fcaa5240c11ead513ada1459ce544ce074934d06eaea6a26bf1e"
+        },
+        "linux-x86_64": {
+          "url": "https://github.com/OpenSiFli/sftool/releases/download/{version}/sftool-{version}-x86_64-unknown-linux-gnu.tar.xz",
+          "sha256": "d5162173616d86e0159b3b2764f31dc331740869bdc902e5609ff0a33397363c",
+          "executable_sha256": "37de11492757f299f5b3973f65b46798353b87e9c779cde7b5a7c937d816face"
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/OpenSiFli/sftool/releases/download/{version}/sftool-{version}-x86_64-pc-windows-msvc.zip",
+          "sha256": "3339fa9fb851f53f3f1fe6395e26bef0f31317e7165f5b45741cc71c408787ee",
+          "executable_sha256": "4c310f2eea88b3f783e918f2cca7da0f6212331abb165a4af09553d048ee45da"
+        }
+      }
+    },
+    "gcc": {
+      "kind": "toolchain",
+      "version": "14.2.1",
+      "assets": {
+        "darwin-arm64": {
+          "url": "https://github.com/OpenSiFli/crosstool-ng/releases/download/14.2.0-20250221/arm-none-eabi-14.2.0-aarch64-apple-darwin.tar.xz",
+          "sha256": "9cfb59dcf7c3e348a288577a4eba3a925cd08963b6c4d00ee7bb1468f6e2a495"
+        },
+        "darwin-x86_64": {
+          "url": "https://github.com/OpenSiFli/crosstool-ng/releases/download/14.2.0-20250221/arm-none-eabi-14.2.0-x86_64-apple-darwin.tar.xz",
+          "sha256": "ce32a964e1ab16e814c1c65b19214da7b1c99ae9ed66a2ee7b2e7ddd87f8fb81"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/OpenSiFli/crosstool-ng/releases/download/14.2.0-20250221/arm-none-eabi-14.2.0-aarch64-linux-gnu.tar.xz",
+          "sha256": "75c5b7888ad380e37391063d0a3fe33b3f12dd3481b492c85aaa5ebb738a5834"
+        },
+        "linux-x86_64": {
+          "url": "https://github.com/OpenSiFli/crosstool-ng/releases/download/14.2.0-20250221/arm-none-eabi-14.2.0-x86_64-linux-gnu.tar.xz",
+          "sha256": "b93f17586b0048c15211c7ace48916f6b83d20fdfa985a790186b13c81f9c9a5"
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/OpenSiFli/crosstool-ng/releases/download/14.2.0-20250221/arm-none-eabi-14.2.0-x86_64-w64-mingw32.zip",
+          "sha256": "f074615953f76036e9a51b87f6577fdb4ed8e77d3322a6f68214e92e7859888f"
+        }
+      }
+    },
+    "picolibc": {
+      "kind": "toolchain",
+      "version": "1.8.12",
+      "assets": {
+        "any": {
+          "url": "https://github.com/picolibc/picolibc/releases/download/{version}/picolibc-arm-none-eabi-{version}-15.3.rel1.zip",
+          "sha256": "8174e205e099ba3079bbfd0d30c2ce0b0fbb3ce46a4404f7c00ee22642cb955a",
+          "strip_prefix": "arm-none-eabi/picolibc/arm-none-eabi"
+        }
+      }
+    },
+    "atfe": {
+      "kind": "toolchain",
+      "version": "23.1.0",
+      "assets": {
+        "darwin-arm64": {
+          "url": "https://github.com/arm/arm-toolchain/releases/download/release-{version}-ATfE/ATfE-{version}-Darwin-universal.dmg",
+          "sha256": "6b7ec8861cd7afdd0f872eed661cf87a6ffd289289de314df53b9a43b0547e00",
+          "strip_prefix": "ATfE-{version}-Darwin-universal"
+        },
+        "darwin-x86_64": {
+          "url": "https://github.com/arm/arm-toolchain/releases/download/release-{version}-ATfE/ATfE-{version}-Darwin-universal.dmg",
+          "sha256": "6b7ec8861cd7afdd0f872eed661cf87a6ffd289289de314df53b9a43b0547e00",
+          "strip_prefix": "ATfE-{version}-Darwin-universal"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/arm/arm-toolchain/releases/download/release-{version}-ATfE/ATfE-{version}-Linux-AArch64.tar.xz",
+          "sha256": "df3b055d05659d8fda710d820e6c1ceff7bca3234c5067abe82a16e781d8de99",
+          "strip_prefix": "ATfE-{version}-Linux-AArch64"
+        },
+        "linux-x86_64": {
+          "url": "https://github.com/arm/arm-toolchain/releases/download/release-{version}-ATfE/ATfE-{version}-Linux-x86_64.tar.xz",
+          "sha256": "a7be511613af15151c93961ad39c8cf9ae6889a453c8b547f42f4051a416dc8e",
+          "strip_prefix": "ATfE-{version}-Linux-x86_64"
+        }
+      }
+    }
+  }
+}

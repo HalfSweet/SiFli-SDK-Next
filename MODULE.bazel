@@ -1,0 +1,395 @@
+module(
+    name = "sifli_sdk",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.25")
+bazel_dep(name = "rules_python", version = "1.7.0")
+
+compilers = use_extension("//toolchains:installed.bzl", "compilers")
+use_repo(
+    compilers,
+    "arm_atfe_linux_aarch64",
+    "arm_atfe_linux_x86_64",
+    "arm_atfe_macos_aarch64",
+    "arm_atfe_macos_x86_64",
+    "sifli_gcc_linux_aarch64",
+    "sifli_gcc_linux_x86_64",
+    "sifli_gcc_macos_aarch64",
+    "sifli_gcc_macos_x86_64",
+    "sifli_gcc_windows_x86_64",
+)
+
+register_toolchains("//toolchains:all")
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.14")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "host_deps",
+    python_version = "3.14",
+    requirements_lock = "//tools:requirements.txt",
+)
+use_repo(pip, "host_deps")
+
+picolibc = use_extension("//toolchains:picolibc.bzl", "picolibc")
+use_repo(picolibc, "picolibc")
+
+cmsis = use_extension("//components/cmsis:extensions.bzl", "cmsis")
+use_repo(cmsis, "cmsis_core")
+
+freertos = use_extension("//components/freertos:extensions.bzl", "freertos")
+use_repo(freertos, "freertos_kernel")
+
+rtx5 = use_extension("//components/rtx5:extensions.bzl", "rtx5")
+use_repo(rtx5, "cmsis_rtx")
+
+tlsf = use_extension("//components/memory:extensions.bzl", "tlsf")
+use_repo(tlsf, "tlsf")
+
+lvgl = use_extension("//components/lvgl:extensions.bzl", "lvgl")
+use_repo(lvgl, "lvgl_src")
+
+littlefs = use_extension("//components/littlefs:extensions.bzl", "littlefs")
+use_repo(littlefs, "littlefs")
+
+coremark = use_extension("//components/coremark:extensions.bzl", "coremark")
+use_repo(coremark, "eembc_coremark")
+
+bluetooth = use_extension("//components/bluetooth:extensions.bzl", "bluetooth")
+use_repo(bluetooth, "sifli_bluetooth")
+
+configure = use_repo_rule("//bazel:plan.bzl", "configure_product")
+
+# Bare-metal register tests use exact parts and do not inherit example presets.
+configure(
+    name = "test_sf32lb52_plan",
+    product = "//tests/fixtures/sf32lb52:product.yaml",
+)
+
+configure(
+    name = "test_sf32lb57_plan",
+    product = "//tests/fixtures/sf32lb57:product.yaml",
+)
+
+configure(
+    name = "test_lvgl_plan",
+    product = "//tests/fixtures/lvgl:product.yaml",
+)
+
+configure(
+    name = "test_runtime_config_plan",
+    product = "//tests/fixtures/runtime_config:product.yaml",
+)
+
+configure(
+    name = "bare_plan",
+    product = "//examples/bare:product.yaml",
+)
+
+configure(
+    name = "cpp_plan",
+    product = "//examples/cpp:product.yaml",
+)
+
+configure(
+    name = "direct_plan",
+    product = "//examples/direct:product.yaml",
+)
+
+configure(
+    name = "dual_plan",
+    product = "//examples/dual:product.yaml",
+)
+
+configure(
+    name = "flash_stub_sf32lb52_plan",
+    product = "//components/flash_stub/sf32lb52:product.yaml",
+)
+
+configure(
+    name = "flash_stub_sf32lb57_plan",
+    product = "//components/flash_stub/sf32lb57:product.yaml",
+)
+
+configure(
+    name = "ezip_plan",
+    product = "//examples/ezip:product.yaml",
+)
+
+configure(
+    name = "freertos_plan",
+    product = "//examples/freertos:product.yaml",
+)
+
+configure(
+    name = "gate_plan",
+    product = "//examples/gate:product.yaml",
+)
+
+configure(
+    name = "hello_plan",
+    product = "//examples/hello:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_plan",
+    product = "//examples/sf32lb57_lcd:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_async_plan",
+    product = "//examples/sf32lb57_lcd_async:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_audio_plan",
+    product = "//examples/sf32lb57_lcd_audio:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_ble_plan",
+    product = "//examples/sf32lb57_lcd_ble:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_coremark_plan",
+    product = "//examples/sf32lb57_lcd_coremark:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_dma_plan",
+    product = "//examples/sf32lb57_lcd_dma:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_drivers_plan",
+    product = "//examples/sf32lb57_lcd_drivers:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_gatt_plan",
+    product = "//examples/sf32lb57_lcd_gatt:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_gatt_bonds_plan",
+    preset = "bonds",
+    product = "//examples/sf32lb57_lcd_gatt:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_flash_plan",
+    product = "//examples/sf32lb57_lcd_flash:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_libc_plan",
+    product = "//examples/sf32lb57_lcd_libc:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_psram_plan",
+    product = "//examples/sf32lb57_lcd_psram:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_lvgl_plan",
+    product = "//examples/sf32lb57_lcd_lvgl:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_lvgl_dpi_plan",
+    product = "//examples/sf32lb57_lcd_lvgl_dpi:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_memory_plan",
+    product = "//examples/sf32lb57_lcd_memory:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_ptm_plan",
+    product = "//examples/sf32lb57_lcd_ptm:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_rgb_plan",
+    product = "//examples/sf32lb57_lcd_rgb:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_sdcard_plan",
+    product = "//examples/sf32lb57_lcd_sdcard:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_sht30_plan",
+    product = "//examples/sf32lb57_lcd_sht30:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_storage_plan",
+    product = "//examples/sf32lb57_lcd_storage:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_spi_plan",
+    product = "//examples/sf32lb57_lcd_spi:product.yaml",
+)
+
+configure(
+    name = "light_sleep_plan",
+    product = "//examples/light_sleep:product.yaml",
+)
+
+configure(
+    name = "minimal_plan",
+    product = "//examples/minimal:product.yaml",
+)
+
+configure(
+    name = "nano_plan",
+    product = "//examples/nano:product.yaml",
+)
+
+configure(
+    name = "mosaico_lvgl_plan",
+    product = "//examples/mosaico_lvgl:product.yaml",
+)
+
+configure(
+    name = "nano_analog_plan",
+    product = "//examples/nano_analog:product.yaml",
+)
+
+configure(
+    name = "nano_dma_plan",
+    product = "//examples/nano_dma:product.yaml",
+)
+
+configure(
+    name = "nano_extdma_plan",
+    product = "//examples/nano_extdma:product.yaml",
+)
+
+configure(
+    name = "nano_i2c_async_plan",
+    product = "//examples/nano_i2c_async:product.yaml",
+)
+
+configure(
+    name = "nano_identity_plan",
+    product = "//examples/nano_identity:product.yaml",
+)
+
+configure(
+    name = "nano_pwm_plan",
+    product = "//examples/nano_pwm:product.yaml",
+)
+
+configure(
+    name = "nano_sht30_plan",
+    product = "//examples/nano_sht30:product.yaml",
+)
+
+configure(
+    name = "nano_sht30_freertos_plan",
+    preset = "freertos",
+    product = "//examples/nano_sht30:product.yaml",
+)
+
+configure(
+    name = "nano_sht30_rtx5_plan",
+    preset = "rtx5",
+    product = "//examples/nano_sht30:product.yaml",
+)
+
+configure(
+    name = "nano_timekeeping_plan",
+    product = "//examples/nano_timekeeping:product.yaml",
+)
+
+configure(
+    name = "pinmux52_plan",
+    product = "//examples/pinmux52:product.yaml",
+)
+
+configure(
+    name = "rtx_plan",
+    product = "//examples/rtx:product.yaml",
+)
+
+configure(
+    name = "sf32lb52_lcd_plan",
+    product = "//tests/sf32lb52_lcd:product.yaml",
+)
+
+configure(
+    name = "spi52_plan",
+    product = "//tests/spi52:product.yaml",
+)
+
+# The SRAM loader and peripheral emulators exercise the same applications as the XIP builds.
+configure(
+    name = "sf32lb57_lcd_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_audio_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_audio:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_coremark_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_coremark:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_dma_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_dma:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_lvgl_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_lvgl:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_lvgl_dpi_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_lvgl_dpi:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_psram_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_psram:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_rgb_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_rgb:product.yaml",
+)
+
+configure(
+    name = "sf32lb57_lcd_sdcard_sram_plan",
+    mode = "sram",
+    product = "//examples/sf32lb57_lcd_sdcard:product.yaml",
+)
+
+configure(
+    name = "mosaico_lvgl_sram_plan",
+    mode = "sram",
+    product = "//examples/mosaico_lvgl:product.yaml",
+)

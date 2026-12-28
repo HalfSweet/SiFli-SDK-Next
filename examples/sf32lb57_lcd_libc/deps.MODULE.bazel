@@ -1,0 +1,11 @@
+# GCC and ATfE share the sysroot provided by the SDK installer. A standalone
+# project can select one source across all images.
+picolibc = use_extension("@sifli_sdk//toolchains:picolibc.bzl", "picolibc")
+
+# The SDK default and this release use the same installation. Bazel applies
+# any requested patches to a private copy in this workspace.
+# picolibc.release(version = "1.8.12")
+
+# For a custom sysroot, point at the directory with include/ and the M33
+# multilibs in lib/thumb/. An archive can provide the same layout.
+# picolibc.local(path = "../picolibc/arm-none-eabi")

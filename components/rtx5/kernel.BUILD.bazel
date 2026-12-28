@@ -1,0 +1,26 @@
+"""RTX libraries and exception handlers for Armv8-M Mainline."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["Include/*.h", "Source/*.h"]),
+    includes = ["Include", "Source"],
+)
+
+cc_library(
+    name = "config",
+    hdrs = ["Config/RTX_Config.h"],
+    include_prefix = "rtx",
+    strip_include_prefix = "Config",
+)
+
+filegroup(
+    name = "sources",
+    srcs = glob(["Source/rtx_*.c"]) + [
+        "Config/RTX_Config.c",
+        "Source/GCC/irq_armv8mml.S",
+    ],
+)

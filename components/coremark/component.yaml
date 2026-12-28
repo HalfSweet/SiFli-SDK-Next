@@ -1,0 +1,15 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [iterations, optimization]
+  properties:
+    iterations: {type: integer, minimum: 1, maximum: 2147483647, default: 3000, title: Iterations per seed}
+    optimization: {type: string, enum: [Ofast, O3, Os], default: Ofast, title: CoreMark optimization}
+checks:
+  - assert: 'runtime == "baremetal" && "text_log" in capabilities'
+    message: The cycle counter port requires a bare-metal image with text logging
+features:
+  fast: 'cfg.optimization == "Ofast"'
+  size: 'cfg.optimization == "Os"'

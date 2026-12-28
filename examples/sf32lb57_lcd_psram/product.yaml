@@ -1,0 +1,20 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      log: {}
+      mpu:
+        policy: {}
+      psram:
+        primary: {controller: mpi1}
+      memory:
+        internal: {size: 32768}
+        external: {region: primary, size: auto, cache: write_back, allocator: external}
+        scratch: {region: primary, size: 1048576, cache: write_back, allocator: external}
+        display: {region: primary, size: 1048576, cache: uncached, masters: [gpdma1], reserved: true, allocator: display}
+      dma:
+        first:  {channel: dma1_ch1}

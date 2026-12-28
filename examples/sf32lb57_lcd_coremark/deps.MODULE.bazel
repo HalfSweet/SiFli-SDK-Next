@@ -1,0 +1,10 @@
+# Keep the SDK default or uncomment one CoreMark source for the standalone project.
+coremark = use_extension("@sifli_sdk//components/coremark:extensions.bzl", "coremark")
+
+# coremark.release(version = "1.02")
+
+# Route the upstream report formatter through the SDK log sink.
+# coremark.local(
+#     path = "../coremark",
+#     patches = ["@sifli_sdk//components/coremark:log.patch"],
+# )

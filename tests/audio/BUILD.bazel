@@ -1,0 +1,31 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/audio:__subpackages__"],
+    deps = [
+        "//components/cmsis",
+        "//components/i2s",
+        "//components/pdm",
+        "//components/runtime:api",
+    ],
+)
+
+py_test(
+    name = "audio_test",
+    size = "small",
+    srcs = ["audio_test.py"],
+    data = [
+        "//tests/sram/sf32lb57_lcd_audio:firmware",
+        "//tests/audio/sf32lb52:firmware",
+        "//tests/audio/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

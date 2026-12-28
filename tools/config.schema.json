@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/product",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$", "not": {"pattern": "\\n"}},
+    "board_name": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,62}$", "not": {"pattern": "\\n"}},
+    "uint": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "size": {"type": "integer", "minimum": 1, "maximum": 4294967296},
+    "expr": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "resource_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "part": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]{0,62}$", "not": {"pattern": "\\n"}},
+    "names": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "settings": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "object"}
+    },
+    "product": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "images"],
+      "oneOf": [{"required": ["board"]}, {"required": ["part"]}],
+      "properties": {
+        "format": {"const": 1},
+        "board": {"$ref": "#/$defs/board_name"},
+        "part": {"$ref": "#/$defs/part"},
+        "preset": {"$ref": "#/$defs/id"},
+        "run_timeout_s": {"type": "integer", "minimum": 1},
+        "images": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/image"}
+        }
+      }
+    },
+    "image": {
+      "type": "object", "additionalProperties": false,
+      "required": ["core", "components"],
+      "dependentRequired": {"rom": ["embedded_in", "runtime"], "embedded_in": ["rom"]},
+      "properties": {
+        "core": {"$ref": "#/$defs/id"},
+        "runtime": {"$ref": "#/$defs/id"},
+        "embedded_in": {"$ref": "#/$defs/id"},
+        "rom": {"$ref": "#/$defs/id"},
+        "main_stack": {"type": "integer", "minimum": 2048, "maximum": 1048576, "multipleOf": 8},
+        "peripherals": {
+          "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}
+        },
+        "components": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/settings"}
+        }
+      }
+    },
+    "sram_layout": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "bundle_size", "images"],
+      "properties": {
+        "format": {"const": 1},
+        "bundle_size": {"type": "integer", "minimum": 1, "maximum": 67108864},
+        "images": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["code", "ram", "slot"],
+            "properties": {
+              "code": {"$ref": "#/$defs/range"}, "ram": {"$ref": "#/$defs/range"},
+              "slot": {"$ref": "#/$defs/slot"}
+            }
+          }
+        }
+      }
+    },
+    "slot": {
+      "type": "object", "additionalProperties": false, "required": ["offset", "size"],
+      "properties": {"offset": {"$ref": "#/$defs/uint"}, "size": {"$ref": "#/$defs/size"}}
+    },
+    "range": {
+      "type": "object", "additionalProperties": false, "required": ["region", "offset", "size"],
+      "properties": {
+        "region": {"$ref": "#/$defs/id"},
+        "offset": {"$ref": "#/$defs/uint"}, "size": {"$ref": "#/$defs/size"}
+      }
+    },
+    "reservation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["region", "offset", "size"],
+      "properties": {
+        "region": {"$ref": "#/$defs/id"}, "offset": {"$ref": "#/$defs/uint"},
+        "size": {"$ref": "#/$defs/size"}, "lifetime": {"enum": ["always", "boot", "application"]}
+      }
+    },
+    "dma_masters": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "array", "minItems": 1, "uniqueItems": true,
+        "items": {"enum": ["dmac1", "gpdma1", "lcdc", "epic", "extdma", "ezip"]}
+      }
+    },
+    "memory": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "oneOf": [
+          {"required": ["source"], "maxProperties": 1},
+          {"required": ["source", "type", "size"], "maxProperties": 3},
+          {"required": ["size", "views"], "maxProperties": 2}
+        ],
+        "properties": {
+          "source": {"$ref": "#/$defs/id"},
+          "type": {"const": "nor"},
+          "size": {"$ref": "#/$defs/size"},
+          "views": {
+            "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+            "additionalProperties": {"$ref": "#/$defs/uint"}
+          }
+        }
+      }
+    },
+    "bindings": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "id", "cores", "value"],
+        "dependentSchemas": {
+          "signal": {"properties": {"kind": {"const": "pin"}}},
+          "symbol": {"properties": {"kind": {"const": "peripheral"}}}
+        },
+        "properties": {
+          "kind": {"enum": ["pin", "dma", "peripheral"]},
+          "signal": {"$ref": "#/$defs/resource_id"},
+          "symbol": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+          "id": {"$ref": "#/$defs/resource_id"},
+          "cores": {"$ref": "#/$defs/names"},
+          "value": {"$ref": "#/$defs/uint"}
+        }
+      }
+    },
+    "platform": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "cores", "memory", "bindings"],
+      "properties": {
+        "format": {"const": 1},
+        "models": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9_]+$", "not": {"pattern": "\\n"}}
+        },
+        "cores": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["processor", "abi", "clock_hz", "runtimes"],
+            "properties": {
+              "sram": {
+                "type": "object", "additionalProperties": false, "required": ["code", "ram"],
+                "properties": {"code": {"$ref": "#/$defs/range"}, "ram": {"$ref": "#/$defs/range"}}
+              },
+              "processor": {"const": "cortex_m33"},
+              "abi": {"enum": ["aapcs_vfp", "aapcs_soft"]},
+              "clock_hz": {"type": "integer", "minimum": 1000, "maximum": 4000000000, "multipleOf": 1000},
+              "runtimes": {"$ref": "#/$defs/names"},
+              "capabilities": {"$ref": "#/$defs/names"},
+              "dma_masters": {"$ref": "#/$defs/dma_masters"},
+              "mpu": {
+                "type": "object", "additionalProperties": false, "required": ["slots", "sram"],
+                "properties": {
+                  "slots": {"type": "integer", "minimum": 1, "maximum": 255},
+                  "sram": {
+                    "type": "array", "minItems": 1,
+                    "items": {
+                      "type": "object", "additionalProperties": false, "required": ["base", "size"],
+                      "properties": {"base": {"$ref": "#/$defs/uint"}, "size": {"$ref": "#/$defs/size"}}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "reserved": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/reservation"}
+        },
+        "rom_services": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["core", "host", "code", "clock_hz", "reserved"],
+            "properties": {
+              "core": {"$ref": "#/$defs/id"}, "host": {"$ref": "#/$defs/id"},
+              "host_capabilities": {"$ref": "#/$defs/names"},
+              "clock_hz": {"$ref": "#/$defs/size"}, "code": {"$ref": "#/$defs/range"},
+              "reserved": {"type": "object", "additionalProperties": {"$ref": "#/$defs/range"}},
+              "peripheral": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/resource_id"}},
+              "dma": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/resource_id"}},
+              "startup": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/resource_id"}}
+            }
+          }
+        },
+        "memory": {"$ref": "#/$defs/memory"},
+        "bindings": {"$ref": "#/$defs/bindings"}
+      }
+    },
+    "board": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "soc"],
+      "properties": {
+        "format": {"const": 1},
+        "soc": {"$ref": "#/$defs/id"},
+        "part": {"$ref": "#/$defs/part"},
+        "cores": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "capabilities": {"$ref": "#/$defs/names"},
+              "dma_masters": {"$ref": "#/$defs/dma_masters"}
+            }
+          }
+        },
+        "nor": {
+          "type": "object", "additionalProperties": false, "required": ["erase_size"],
+          "properties": {"erase_size": {"$ref": "#/$defs/size", "multipleOf": 4096}}
+        },
+        "psram_devices": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["region", "driver", "clock_hz"],
+            "properties": {
+              "region": {"$ref": "#/$defs/id"},
+              "driver": {"$ref": "#/$defs/id"},
+              "clock_hz": {"type": "integer", "minimum": 1, "maximum": 4294967295}
+            }
+          }
+        },
+        "fixed": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "propertyNames": {"enum": ["pin", "dma", "peripheral", "signals"]},
+            "properties": {
+              "signals": {
+                "type": "object", "minProperties": 1,
+                "propertyNames": {"pattern": "^[A-Z][A-Z_0-9]*$"},
+                "additionalProperties": {"$ref": "#/$defs/resource_id"}
+              }
+            },
+            "additionalProperties": {
+              "type": "array", "minItems": 1, "uniqueItems": true,
+              "items": {"$ref": "#/$defs/resource_id"}
+            }
+          }
+        },
+        "memory": {"$ref": "#/$defs/memory"},
+        "bindings": {"$ref": "#/$defs/bindings"},
+        "defaults": {"$ref": "#/$defs/settings"}
+      }
+    },
+    "preset": {
+      "type": "object", "additionalProperties": false, "required": ["format"],
+      "anyOf": [{"required": ["defaults"]}, {"required": ["images"]}],
+      "properties": {
+        "format": {"const": 1},
+        "defaults": {"$ref": "#/$defs/settings"},
+        "images": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "minProperties": 1, "additionalProperties": false,
+            "properties": {
+              "runtime": {"$ref": "#/$defs/id"},
+              "components": {
+                "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/id"},
+                "additionalProperties": {"$ref": "#/$defs/settings", "minProperties": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "link": {
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "dependentRequired": {"rom": ["entry", "layout"]},
+      "properties": {
+        "target": {"$ref": "#/$defs/id"},
+        "entry": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.]c$"},
+        "layout": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.]ld[.]tpl$"},
+        "rom": {"$ref": "#/$defs/id"},
+        "rom_lists": {"$ref": "#/$defs/names"},
+        "ram_lists": {"$ref": "#/$defs/names"}
+      }
+    },
+    "component": {
+      "type": "object", "additionalProperties": false, "required": ["format"],
+      "anyOf": [{"required": ["schema"]}, {"required": ["link"]}],
+      "dependentRequired": {"derive": ["schema"], "claims": ["schema"], "features": ["schema"]},
+      "properties": {
+        "format": {"const": 1},
+        "link": {"$ref": "#/$defs/link"},
+        "schema": {
+          "type": "object", "required": ["type", "properties", "additionalProperties"],
+          "properties": {
+            "type": {"const": "object"},
+            "additionalProperties": {"const": false},
+            "properties": {
+              "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+              "additionalProperties": {
+                "type": "object", "properties": {"x-visible-if": {"$ref": "#/$defs/expr"}}
+              }
+            }
+          }
+        },
+        "derive": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "expr"],
+            "properties": {"name": {"$ref": "#/$defs/id"}, "expr": {"$ref": "#/$defs/expr"}}
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["assert", "message"],
+            "properties": {"assert": {"$ref": "#/$defs/expr"}, "message": {"type": "string"}}
+          }
+        },
+        "features": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/expr"}
+        },
+        "claims": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["kind", "bind"],
+            "dependentSchemas": {"signal": {"properties": {"kind": {"const": "pin"}}}},
+            "properties": {
+              "kind": {"enum": ["pin", "dma", "peripheral"]},
+              "signal": {"$ref": "#/$defs/resource_id"},
+              "bind": {"$ref": "#/$defs/expr"}, "when": {"$ref": "#/$defs/expr"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

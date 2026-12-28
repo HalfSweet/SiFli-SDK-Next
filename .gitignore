@@ -1,0 +1,16 @@
+/.sdk/
+/bazel-*
+/build/
+/examples/*/build/
+/out/
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+/.tools/
+.DS_Store
+/test-out/
+runner.local.yaml
+binding.local.yaml
+.sdk-target

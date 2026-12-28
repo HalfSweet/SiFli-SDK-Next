@@ -1,0 +1,27 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "analog",
+    srcs = ["analog.c"],
+    hdrs = ["internal.h"],
+    implementation_deps = [
+        "//components/ll",
+        "//components/power:lock",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = [
+        "//components/ble_controller:__pkg__",
+        "//components/gpadc:__pkg__",
+        "//components/tsen:__pkg__",
+        "//tests/analog:__pkg__",
+    ],
+    deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/driver",
+    ],
+)

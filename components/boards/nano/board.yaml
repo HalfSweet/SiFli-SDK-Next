@@ -1,0 +1,10 @@
+# SF32LB52-DevKit-Nano. Output numbers identify the logical header roles.
+format: 1
+soc: sf32lb52x
+part: sf32lb52jud6
+defaults:
+  # The USB-UART shares these pads with SWD.
+  console: {uart: uart1, baud_rate: 1000000, tx: PA19, rx: PA18}
+bindings:
+  probe: {kind: pin, id: HEADER.PROBE, cores: [hcpu], value: 0}
+  aux:   {kind: pin, id: HEADER.AUX, cores: [hcpu], value: 1}

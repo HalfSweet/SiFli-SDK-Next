@@ -1,0 +1,29 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["bootloader.c"])
+
+# Checks a sealed application through a caller-supplied reader.
+cc_library(
+    name = "image",
+    srcs = ["image.c"],
+    hdrs = ["image.h"],
+    implementation_deps = ["//components/crc:software"],
+)
+
+cc_library(
+    name = "bootloader",
+    target_compatible_with = ["//components/soc:hcpu"] + select({
+        "//components/soc/sf32lb52x": [],
+        "//components/soc/sf32lb57x": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [
+        ":image",
+        "//components/cmsis",
+        "//components/ftab",
+        "//components/ll",
+        "//components/uart",
+    ],
+)

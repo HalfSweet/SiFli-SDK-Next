@@ -1,0 +1,7 @@
+load("@sf32lb57_lcd_audio_sram_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+
+firmware_application(
+    app = firmware_image(deps = ["//examples/sf32lb57_lcd_audio:application"]),
+    plan = PLAN,
+)

@@ -1,0 +1,50 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+
+exports_files(["layout.py"], visibility = ["//visibility:public"])
+
+# The controller of the boot NOR. The image platform takes it from the ptab.
+constraint_setting(
+    name = "boot_controller",
+    default_constraint_value = ":mpi2",
+    visibility = ["//visibility:public"],
+)
+
+constraint_value(
+    name = "mpi2",
+    constraint_setting = ":boot_controller",
+    visibility = ["//visibility:public"],
+)
+
+constraint_value(
+    name = "mpi3",
+    constraint_setting = ":boot_controller",
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "controller",
+    hdrs = ["controller.h"],
+    defines = select({
+        ":mpi3": ["SF_NOR_MPI=3"],
+        "//conditions:default": ["SF_NOR_MPI=2"],
+    }),
+    target_compatible_with = ["//components/soc:hcpu"] + select({
+        "//components/soc/sf32lb52x": [],
+        "//components/soc/sf32lb57x": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/cmsis",
+        "//components/ll",
+    ],
+)
+
+py_binary(
+    name = "manifest",
+    srcs = ["manifest.py"],
+    main_module = "components.nor.manifest",
+    python_version = "3.14",
+    visibility = ["//visibility:public"],
+)

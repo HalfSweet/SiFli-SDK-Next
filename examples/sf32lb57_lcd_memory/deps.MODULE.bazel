@@ -1,0 +1,10 @@
+# Keep the SDK default or uncomment one TLSF source for the standalone project.
+tlsf = use_extension("@sifli_sdk//components/memory:extensions.bzl", "tlsf")
+
+# tlsf.release(version = "046e3031054492dde4d9ff4b2e2e4a2bc61afdc4")
+
+# The patch preserves allocator alignment when realloc moves a block.
+# tlsf.local(
+#     path = "../tlsf",
+#     patches = ["@sifli_sdk//components/memory:tlsf.patch"],
+# )

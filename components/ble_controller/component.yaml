@@ -1,0 +1,9 @@
+format: 1
+link:
+  target: patch
+  entry: lcpu.c
+  layout: patch.ld.tpl
+  rom: bluetooth
+checks:
+  - assert: 'core == "lcpu" && runtime == "baremetal"'
+    message: The SF32LB57 Bluetooth extension runs on the LCPU ROM stack

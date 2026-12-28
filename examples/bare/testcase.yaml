@@ -1,0 +1,17 @@
+tests:
+  - id: lab.bare.pulse
+    description: Verify the bare guest's pin transitions in order.
+    harness: console
+    tags: [smoke, qemu]
+    platform_allow: [lab]
+    integration_platforms: [lab]
+    depends_on: [text_log]
+    timeout: 5
+    harness_config:
+      record:
+        - |-
+          ^P0=1
+          P0=0
+          P0=1
+          P0=0
+          PASS$

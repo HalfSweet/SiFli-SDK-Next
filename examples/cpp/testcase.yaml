@@ -1,0 +1,11 @@
+tests:
+  - id: lab.cpp.semaphore
+    description: Run C++ constructors and wait for a timer interrupt on every runtime.
+    harness: console
+    tags: [smoke, qemu]
+    platform_allow: [lab]
+    integration_platforms: [lab]
+    timeout: 10
+    harness_config:
+      record:
+        - '^(C\+\+ ready\nPASS\n){3}$'

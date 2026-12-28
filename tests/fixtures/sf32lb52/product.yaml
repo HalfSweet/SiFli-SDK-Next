@@ -1,0 +1,9 @@
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}

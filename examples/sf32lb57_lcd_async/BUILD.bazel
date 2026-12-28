@@ -1,0 +1,28 @@
+load("@sf32lb57_lcd_async_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/dma:bindings.bzl", "dma_bindings")
+load("@sifli_sdk//components/spi_master:bindings.bzl", "spi_master_bindings")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "async_io",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:runner",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/uart_driver:dma",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(
+        deps = [":async_io"],
+        bindings = {
+            "dma": dma_bindings,
+            "spi_master": spi_master_bindings,
+        },
+    ),
+    plan = PLAN,
+)

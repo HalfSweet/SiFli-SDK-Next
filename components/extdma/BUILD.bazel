@@ -1,0 +1,21 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "extdma",
+    srcs = ["sf32lb52.c"],
+    hdrs = ["extdma.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+        "//components/memory:regions",
+        "//components/power:lock",
+    ],
+    target_compatible_with = [
+        "//components/soc/sf32lb52x",
+        "//components/soc:hcpu",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

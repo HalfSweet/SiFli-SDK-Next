@@ -1,0 +1,14 @@
+load("@flash_stub_sf32lb52_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//components/dma:bindings.bzl", "dma_bindings")
+
+exports_files(["product.yaml"])
+
+firmware_application(
+    app = firmware_image(
+        bindings = {"dma": dma_bindings},
+        entry = "//components/flash_stub:main.c",
+        deps = ["//components/flash_stub:firmware"],
+    ),
+    plan = PLAN,
+)

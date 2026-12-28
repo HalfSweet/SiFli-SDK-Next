@@ -1,0 +1,8 @@
+# The boot ROM, which starts the stub, owns the first 64 KiB of the SRAM.
+format: 1
+bundle_size: 0x8000
+images:
+  app:
+    slot: {offset: 0, size: 0x8000}
+    code: {region: hp_sram, offset: 0x10000, size: 0x8000}
+    ram:  {region: hp_sram, offset: 0x18000, size: 0x67800}

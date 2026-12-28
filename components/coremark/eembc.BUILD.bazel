@@ -1,0 +1,24 @@
+"""Unmodified EEMBC workloads and the bare-bones report formatter."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "sources",
+    srcs = [
+        "core_list_join.c",
+        "core_main.c",
+        "core_matrix.c",
+        "core_state.c",
+        "core_util.c",
+        "barebones/cvt.c",
+        "barebones/ee_printf.c",
+    ],
+)
+
+cc_library(
+    name = "headers",
+    hdrs = ["coremark.h"],
+    includes = ["."],
+)

@@ -1,0 +1,13 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files(["main.c"])
+
+cc_library(
+    name = "blink",
+    srcs = ["main.c"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/pulse",
+        "//components/runtime:api",
+    ],
+)

@@ -1,0 +1,28 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files([
+    "component.yaml",
+    "hci.patch",
+    "sifli.BUILD.bazel",
+])
+
+[
+    alias(
+        name = target,
+        actual = "@sifli_bluetooth//:" + target,
+        visibility = ["//visibility:public"],
+    )
+    for target in ["host", "host_lite", "host_transport", "include", "lib", "patch", "porting", "service", "zephyr_bt", "tools"]
+]
+
+cc_library(
+    name = "beacon",
+    srcs = ["beacon.c"],
+    hdrs = ["beacon.h"],
+    implementation_deps = [
+        "//components/hci",
+        "//components/runtime:time",
+        "@sifli_bluetooth//:hci_types",
+    ],
+    visibility = ["//visibility:public"],
+)

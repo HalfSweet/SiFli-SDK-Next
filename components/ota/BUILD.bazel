@@ -1,0 +1,23 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Slot records shared with BL2.
+cc_library(
+    name = "record",
+    srcs = ["record.c"],
+    hdrs = ["record.h"],
+    implementation_deps = ["//components/crc:software"],
+)
+
+cc_library(
+    name = "ota",
+    srcs = ["ota.c"],
+    hdrs = ["ota.h"],
+    implementation_deps = [
+        ":record",
+        "//components/bootloader:image",
+        "//components/flash",
+    ],
+    deps = ["//components/driver"],
+)

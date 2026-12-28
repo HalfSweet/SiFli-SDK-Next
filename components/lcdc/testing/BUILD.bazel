@@ -1,0 +1,33 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("@test_sf32lb57_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "//components/cmsis",
+        "//components/lcdc",
+        "//components/lcdc:dpi",
+        "//components/runtime:api",
+    ],
+)
+
+firmware_application(
+    app = firmware_image(deps = [":application"]),
+    plan = PLAN,
+)
+
+py_test(
+    name = "lcdc_test",
+    size = "small",
+    srcs = ["lcdc_test.py"],
+    data = [":firmware"],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

@@ -1,0 +1,27 @@
+load("@gate_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/pulse:bindings.bzl", "pulse_bindings")
+load(":bindings.bzl", "gate_bindings")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/lab:runner",
+        "@sifli_sdk//components/runtime:api",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(
+        bindings = {
+            "gate": gate_bindings,
+            "pulse": pulse_bindings,
+        },
+        deps = [":application"],
+    ),
+    plan = PLAN,
+)

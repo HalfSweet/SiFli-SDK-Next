@@ -1,0 +1,23 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [size]
+  properties:
+    enabled: {type: boolean, default: true, title: Enable heap region}
+    size:
+      title: Heap bytes including metadata, or auto for the rest of the SRAM or PSRAM bank
+      default: auto
+      oneOf:
+        - {type: integer, minimum: 4096, maximum: 1073741824, multipleOf: 8}
+        - {const: auto}
+    region: {type: string, pattern: '^[a-z][a-z0-9_]{0,62}$', default: sram, title: SRAM or PSRAM instance}
+    allocator: {type: string, pattern: '^[a-z][a-z0-9_]{0,62}$', title: Named TLSF allocator}
+    cache: {enum: [write_back, uncached], title: Cache policy}
+    masters:
+      type: array
+      uniqueItems: true
+      items: {enum: [dmac1, gpdma1, lcdc, epic, extdma, ezip]}
+      title: Direct DMA bus masters
+    reserved: {type: boolean, title: Require a DMA or named allocation}

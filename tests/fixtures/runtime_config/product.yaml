@@ -1,0 +1,19 @@
+format: 1
+board: lab
+images:
+  free_default:
+    core: main
+    runtime: freertos
+    components: {startup: {}, app_entry: {}}
+  free_custom:
+    core: main
+    runtime: freertos
+    components: {startup: {}, app_entry: {}}
+  rtx_default:
+    core: main
+    runtime: rtx5
+    components: {startup: {}, app_entry: {}}
+  rtx_custom:
+    core: main
+    runtime: rtx5
+    components: {startup: {}, app_entry: {}}

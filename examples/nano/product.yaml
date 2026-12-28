@@ -1,0 +1,11 @@
+format: 1
+board: nano
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      pulse:
+        heartbeat: {pin: probe, cycles: 10, period_ms: 1000}

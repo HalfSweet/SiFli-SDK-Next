@@ -1,0 +1,24 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "lvgl_display",
+    srcs = ["display.c"],
+    hdrs = ["display.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/display",
+        "//components/lvgl",
+    ],
+)
+
+cc_test(
+    name = "display_test",
+    size = "small",
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    srcs = ["display_test.c"],
+    deps = [":lvgl_display"],
+)

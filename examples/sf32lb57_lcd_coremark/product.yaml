@@ -1,0 +1,14 @@
+format: 1
+board: sf32lb57-lcd
+run_timeout_s: 100
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      mpu:
+        policy: {data_cache: true}
+      coremark:
+        benchmark: {iterations: 10000, optimization: Ofast}

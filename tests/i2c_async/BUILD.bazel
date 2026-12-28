@@ -1,0 +1,29 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    visibility = ["//tests/i2c_async:__subpackages__"],
+    deps = [
+        "//components/i2c_master",
+        "//components/ll",
+        "//components/runtime:api",
+    ],
+)
+
+py_test(
+    name = "i2c_async_test",
+    size = "small",
+    srcs = ["i2c_async_test.py"],
+    data = [
+        "//tests/i2c_async/sf32lb52:firmware",
+        "//tests/i2c_async/sf32lb57:firmware",
+    ],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

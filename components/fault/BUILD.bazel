@@ -1,0 +1,13 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Startup links the recorder into every image. Applications and board runners
+# depend on it for the record and the report hook.
+cc_library(
+    name = "fault",
+    srcs = ["fault.c"],
+    hdrs = ["fault.h"],
+    implementation_deps = ["//components/cmsis"],
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+)

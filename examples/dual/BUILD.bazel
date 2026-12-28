@@ -1,0 +1,17 @@
+load("@dual_plan//:plan.bzl", "PLAN")
+load("@sifli_sdk//components/blink:defs.bzl", "blink_image")
+load("@sifli_sdk//bazel:product.bzl", "firmware_image", "firmware_product")
+
+exports_files(["product.yaml"])
+
+firmware_product(
+    name = "firmware",
+    images = {
+        "hcpu": blink_image(
+            deps = ["@sifli_sdk//components/boards/sf32lb57-lcd:blink_runner"],
+            main = "@sifli_sdk//components/blink:main.c",
+        ),
+        "lcpu": firmware_image(entry = "lcpu.c"),
+    },
+    plan = PLAN,
+)

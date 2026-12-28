@@ -1,0 +1,8 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [action]
+  properties:
+    action: {enum: [halt, reset], title: Action after recording a fault}

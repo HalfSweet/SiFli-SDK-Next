@@ -1,0 +1,32 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+# Streaming CRC-32 for boot, storage and host tests. It needs no controller.
+cc_library(
+    name = "software",
+    srcs = ["crc32.c"],
+    hdrs = ["crc32.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "crc",
+    srcs = select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    hdrs = ["crc.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/power:lock",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

@@ -1,0 +1,57 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "api",
+    hdrs = ["dma.h", "irq.h"],
+    deps = ["//components/driver"] + select({
+        "@platforms//os:none": ["//components/cmsis"],
+        "//conditions:default": [],
+    }),
+)
+
+cc_library(
+    name = "dma",
+    srcs = [
+        "dma.c",
+        "port.h",
+        "transfer.h",
+    ] + select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    implementation_deps = [
+        "//components/clock",
+        "//components/ll",
+        "//components/memory:regions",
+        "//components/power:lock",
+        "//components/runtime:mutex",
+        "//components/runtime:semaphore",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [":api"],
+)
+
+cc_test(
+    name = "dma_test",
+    size = "small",
+    srcs = [
+        "dma.c",
+        "dma_test.c",
+        "port.h",
+    ],
+    deps = [
+        ":api",
+        "//components/memory:regions",
+        "//components/power:lock",
+        "//components/runtime:mutex",
+        "//components/runtime:semaphore",
+    ],
+)

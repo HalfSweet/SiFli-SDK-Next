@@ -1,0 +1,21 @@
+load("@sf32lb57_lcd_memory_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/dma:bindings.bzl", "dma_bindings")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "check",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:runner",
+        "@sifli_sdk//components/log:api",
+        "@sifli_sdk//components/runtime:api",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(deps = [":check"], bindings = {"dma": dma_bindings}),
+    plan = PLAN,
+)

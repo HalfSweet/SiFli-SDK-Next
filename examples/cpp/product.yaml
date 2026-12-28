@@ -1,0 +1,27 @@
+format: 1
+board: lab
+images:
+  baremetal:
+    core: main
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      memory:
+        heap: {size: 4096}
+  freertos:
+    core: main
+    runtime: freertos
+    components:
+      startup: {}
+      app_entry: {}
+      memory:
+        heap: {size: 4096}
+  rtx5:
+    core: main
+    runtime: rtx5
+    components:
+      startup: {}
+      app_entry: {}
+      memory:
+        heap: {size: 4096}

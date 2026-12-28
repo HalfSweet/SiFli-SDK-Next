@@ -1,0 +1,30 @@
+load("@sf32lb57_lcd_libc_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application", "firmware_image")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "check",
+    srcs = ["main.c"],
+    local_defines = select({
+        "@sifli_sdk//components/runtime:freertos": ["CHECK_FREERTOS"],
+        "@sifli_sdk//components/runtime:rtx5": ["CHECK_RTX5"],
+        "@sifli_sdk//components/runtime:baremetal": [],
+    }),
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:runner",
+        "@sifli_sdk//components/log:api",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ] + select({
+        "@sifli_sdk//components/runtime:freertos": ["@sifli_sdk//components/freertos:headers"],
+        "@sifli_sdk//components/runtime:rtx5": ["@sifli_sdk//components/rtx5:headers"],
+        "@sifli_sdk//components/runtime:baremetal": [],
+    }),
+)
+
+firmware_application(
+    app = firmware_image(deps = [":check"], bindings = {}),
+    plan = PLAN,
+)

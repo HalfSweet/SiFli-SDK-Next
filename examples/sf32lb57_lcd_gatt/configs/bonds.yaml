@@ -1,0 +1,7 @@
+# Encrypt the UART service and remember four peers in the nvs partition.
+format: 1
+images:
+  app:
+    components:
+      ble_host:
+        peripheral: {bonds: 4}

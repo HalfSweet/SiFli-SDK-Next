@@ -1,0 +1,128 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+SCALABLE = ["//components/soc:hcpu"] + select({
+    "//components/soc/sf32lb52x": [],
+    "//components/soc/sf32lb57x": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+# The interface. firmware_images() links the implementation into every image.
+cc_library(
+    name = "clock",
+    hdrs = [
+        "clock.h",
+        "gate.h",
+        "prescaler.h",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+config_setting(
+    name = "sf32lb52x_hcpu",
+    constraint_values = [
+        "//components/soc:hcpu",
+        "//components/soc/sf32lb52x",
+    ],
+)
+
+config_setting(
+    name = "sf32lb57x_hcpu",
+    constraint_values = [
+        "//components/soc:hcpu",
+        "//components/soc/sf32lb57x",
+    ],
+)
+
+alias(
+    name = "implementation",
+    actual = select({
+        ":sf32lb52x_hcpu": ":hpsys",
+        ":sf32lb57x_hcpu": ":hpsys",
+        "//conditions:default": ":fixed",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "fixed",
+    srcs = ["fixed.c"],
+    target_compatible_with = ["@platforms//os:none"],
+    deps = [":clock"],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "hw",
+    hdrs = ["hw.h"],
+    deps = [":clock"],
+)
+
+cc_library(
+    name = "policy",
+    srcs = ["clock.c"],
+    deps = [
+        ":hw",
+        "//components/runtime:mutex",
+    ],
+    # The kernels call it from libraries that come later on the command line.
+    alwayslink = True,
+)
+
+cc_library(
+    name = "hpsys",
+    srcs = [
+        "gate.c",
+        "hpsys.c",
+    ],
+    local_defines = select({
+        "//components/memory:xip": ["SF_CLOCK_XIP"],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = SCALABLE,
+    deps = [
+        ":chip",
+        ":policy",
+    ] + select({
+        "//components/memory:xip": [":nor"],
+        "//conditions:default": [],
+    }),
+    alwayslink = True,
+)
+
+cc_library(
+    name = "chip",
+    srcs = ["dll.c"] + select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    hdrs = ["chip.h"],
+    target_compatible_with = SCALABLE,
+    visibility = ["//components/psram:__pkg__"],
+    deps = [
+        ":hw",
+        "//components/cmsis",
+        "//components/ll",
+    ],
+)
+
+# BL2 links this to separate the NOR from HCLK.
+cc_library(
+    name = "nor",
+    srcs = ["nor.c"],
+    hdrs = ["nor.h"],
+    implementation_deps = ["//components/nor:controller"],
+    target_compatible_with = SCALABLE,
+    visibility = ["//visibility:public"],
+    deps = [":chip"],
+)
+
+cc_test(
+    name = "clock_test",
+    size = "small",
+    srcs = ["clock_test.c"],
+    visibility = ["//visibility:public"],
+    deps = [":policy"],
+)

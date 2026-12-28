@@ -1,0 +1,19 @@
+format: 1
+link:
+  target: beacon
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  required: [local_name, interval_ms, scan_ms]
+  properties:
+    local_name: {type: string, pattern: '^[A-Za-z0-9_.-]{1,26}$', title: BLE local name}
+    interval_ms: {type: integer, minimum: 100, maximum: 10240, default: 200, title: Advertising interval (ms)}
+    scan_ms: {type: integer, minimum: 0, maximum: 5000, default: 750, title: Passive scan before advertising (ms)}
+derive:
+  - {name: interval_units, expr: 'cfg.interval_ms * 8 / 5'}
+checks:
+  - assert: 'cfg.interval_ms % 5 == 0'
+    message: Choose a multiple of 5 ms for an exact 625 us interval
+  - assert: 'core == "hcpu" && "ble_hci" in capabilities'
+    message: The advertising host requires an HCPU with an HCI transport

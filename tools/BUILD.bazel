@@ -1,0 +1,38 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+exports_files([
+    "boot.py",
+    "config.py",
+    "config.schema.json",
+    "emit.py",
+    "memory_plan.py",
+    "requirements.txt",
+    "resources.py",
+    "tools.json",
+    "yaml_io.py",
+])
+
+py_library(
+    name = "pack_lib",
+    srcs = ["pack.py"],
+    visibility = ["//tests:__pkg__"],
+    deps = ["@host_deps//pyelftools"],
+)
+
+py_binary(
+    name = "pack",
+    main_module = "tools.pack",
+    python_version = "3.14",
+    visibility = ["//visibility:public"],
+    deps = [":pack_lib"],
+)
+
+py_library(
+    name = "resource_lib",
+    srcs = ["resources.py"],
+    visibility = [
+        "//components/ptab:__pkg__",
+        "//components/silicon_schema:__pkg__",
+    ],
+)

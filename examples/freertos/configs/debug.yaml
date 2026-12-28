@@ -1,0 +1,8 @@
+format: 1
+defaults:
+  pulse: {duty_percent: 25}
+images:
+  app:
+    components:
+      pulse:
+        heartbeat: {cycles: 4}

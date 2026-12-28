@@ -1,0 +1,13 @@
+--- a/tlsf.c
++++ b/tlsf.c
+@@ -8,1 +8,6 @@
+ #include "tlsf.h"
++
++/* Firmware has no default stdout. Keep diagnostics type-checked only. */
++#undef printf
++#define printf(...) ((void)sizeof(printf(__VA_ARGS__)))
++
+@@ -1301,1 +1306,2 @@
+-			p = tlsf_malloc(tlsf, size);
++			/* A moving realloc must preserve the C allocator's minimum alignment. */
++			p = tlsf_memalign(tlsf, _Alignof(max_align_t), size);

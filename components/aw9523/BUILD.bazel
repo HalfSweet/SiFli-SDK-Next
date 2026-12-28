@@ -1,0 +1,9 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "aw9523",
+    srcs = ["aw9523.c"],
+    hdrs = ["aw9523.h"],
+    deps = ["//components/i2c_master"],
+    visibility = ["//visibility:public"],
+)

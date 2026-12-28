@@ -1,0 +1,19 @@
+# Standalone RAM images, not a ROM boot table or a radio firmware update.
+format: 1
+board: sf32lb57-lcd
+images:
+  hcpu:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      pulse:
+        blue:  {pin: blue, cycles: 2, period_ms: 400, trace: true}
+        green: {pin: green, cycles: 2, period_ms: 400, trace: true}
+        red:   {pin: red, cycles: 2, period_ms: 400, trace: true}
+  lcpu:
+    core: lcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      cmsis: {}

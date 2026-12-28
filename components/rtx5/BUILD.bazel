@@ -1,0 +1,72 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:native_config.bzl", "native_config")
+
+exports_files([
+    "kernel.BUILD.bazel",
+    "picolibc.patch",
+])
+
+native_config(
+    header = "RTX_Config.h",
+    setting = True,
+    deps = ["@cmsis_rtx//:config"],
+)
+
+cc_library(
+    name = "headers",
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":config",
+        "@cmsis_core//:rtos2",
+        "@cmsis_rtx//:headers",
+    ],
+)
+
+cc_library(
+    name = "device",
+    hdrs = ["RTE_Components.h"],
+    strip_include_prefix = ".",
+)
+
+cc_library(
+    name = "rtx5",
+    srcs = [
+        "adapter.c",
+        "@cmsis_core//:systick",
+        "@cmsis_rtx//:sources",
+    ],
+    local_defines = ["_RTE_"],
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//components/runtime:__pkg__"],
+    deps = [
+        ":device",
+        "//components/runtime:api",
+        "//components/runtime:tick",
+        "//components/runtime:time",
+        "//components/cmsis",
+        ":headers",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "mutex_port",
+    hdrs = ["sf_mutex_port.h"],
+    strip_include_prefix = ".",
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//components/runtime:__pkg__"],
+    deps = [":rtx5"],
+)
+
+cc_library(
+    name = "sem_port",
+    hdrs = ["sf_sem_port.h"],
+    strip_include_prefix = ".",
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    visibility = ["//components/runtime:__pkg__"],
+    deps = [
+        ":rtx5",
+        "//components/cmsis",
+    ],
+)

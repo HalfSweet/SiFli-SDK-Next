@@ -1,0 +1,40 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "ptm",
+    srcs = ["ptm.c"],
+    hdrs = [
+        "ptm.h",
+        "ptm_ins.h",
+    ],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/power:lock",
+        "//components/runtime:semaphore",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = ["//components/driver"],
+)
+
+py_library(
+    name = "ptmc",
+    srcs = glob(["ptmc/**/*.py"]),
+    data = ["ptmc/frontend/std.ptm"],
+)
+
+py_binary(
+    name = "compile",
+    srcs = ["compile.py"],
+    main_module = "components.ptm.compile",
+    python_version = "3.14",
+    deps = [":ptmc"],
+)

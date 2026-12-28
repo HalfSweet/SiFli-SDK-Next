@@ -1,0 +1,14 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "htm_h070a20",
+    srcs = ["htm_h070a20.c"],
+    hdrs = ["htm_h070a20.h"],
+    implementation_deps = ["//components/lcdc:dpi"],
+    target_compatible_with = [
+        "//components/soc/sf32lb57x",
+        "//components/soc:hcpu",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["//components/lcdc:dpi_api"],
+)

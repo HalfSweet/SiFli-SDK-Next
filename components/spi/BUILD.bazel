@@ -1,0 +1,75 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "cs",
+    hdrs = ["cs.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "spi",
+    srcs = [
+        "clock.c",
+        "clock.h",
+        "spi.c",
+    ] + select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    hdrs = ["spi.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/ll",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        ":cs",
+        "//components/driver",
+    ],
+)
+
+[
+    cc_library(
+        name = name,
+        testonly = True,
+        srcs = [
+            "clock.h",
+            "spi.c",
+            "testing/hardware.c",
+            family,
+        ],
+        hdrs = [
+            "spi.h",
+            "testing/ll_spi.h",
+        ],
+        includes = ["testing"],
+        visibility = ["//components/spi_master:__pkg__"],
+        implementation_deps = ["//components/clock"],
+        deps = [
+            ":cs",
+            "//components/driver",
+        ],
+    )
+    for name, family in [("fake_spi", "sf32lb57.c"), ("fake_spi52", "sf32lb52.c")]
+]
+
+cc_test(
+    name = "spi_test",
+    size = "small",
+    srcs = ["spi_test.c"],
+    deps = [":fake_spi"],
+)
+
+cc_test(
+    name = "spi52_test",
+    size = "small",
+    srcs = ["spi_test.c"],
+    deps = [":fake_spi52"],
+)

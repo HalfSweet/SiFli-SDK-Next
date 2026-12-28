@@ -1,0 +1,98 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files([
+    "component.yaml",
+    "host.patch",
+])
+
+_BONDS = [1, 2, 4, 8]
+
+# Pairing, its cryptography and the bond store join an image that asks for bonds.
+config_setting(
+    name = "secure",
+    flag_values = {"//bazel:features": "ble_host.secure"},
+)
+
+[
+    config_setting(
+        name = "bonds_{}".format(count),
+        flag_values = {"//bazel:features": "ble_host.bonds_{}".format(count)},
+    )
+    for count in _BONDS
+]
+
+cc_library(
+    name = "freertos_port",
+    srcs = ["port/kernel.c"],
+    hdrs = [
+        "port/host_config.h",
+        "port/rtt4zephyr.h",
+    ],
+    # The application sizes its CCC descriptors with the same count.
+    defines = select({
+        ":bonds_{}".format(count): ["CONFIG_BT_MAX_PAIRED={}".format(count)]
+        for count in _BONDS
+    } | {"//conditions:default": []}),
+    strip_include_prefix = "port",
+    deps = ["//components/freertos:headers"],
+)
+
+cc_library(
+    name = "stack",
+    srcs = select({
+        ":secure": [
+            "port/crypto.c",
+            "port/store.c",
+            "port/store.h",
+            "@sifli_bluetooth//:host_secure_sources",
+        ],
+        "//conditions:default": ["@sifli_bluetooth//:host_sources"],
+    }),
+    copts = [
+        "-Wno-unused-parameter",
+        "-Wno-sign-compare",
+        "-Wno-type-limits",
+        "-Wno-format",
+        "-Wno-unused-variable",
+        "-Wno-unused-but-set-variable",
+        "-Werror=implicit-function-declaration",
+    ] + select({
+        "//toolchains:use_atfe": ["-Wno-unused-function"],
+        "//conditions:default": ["-Wno-old-style-declaration"],
+    }),
+    deps = [
+        ":freertos_port",
+        "@sifli_bluetooth//:host_headers",
+    ] + select({
+        ":secure": [
+            "//components/nvs",
+            "//components/rng",
+        ],
+        "//conditions:default": [],
+    }),
+    alwayslink = True,
+)
+
+cc_library(
+    name = "ble_host",
+    srcs = ["hci.c"] + select({
+        ":secure": ["port/store.h"],
+        "//conditions:default": [],
+    }),
+    hdrs = ["host.h"],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/hci",
+        "//components/log:api",
+        "//components/runtime:semaphore",
+    ],
+    target_compatible_with = select({
+        "//components/runtime:freertos": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [":stack"] + select({
+        ":secure": ["//components/nvs"],
+        "//conditions:default": [],
+    }),
+)

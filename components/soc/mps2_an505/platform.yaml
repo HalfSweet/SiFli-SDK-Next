@@ -1,0 +1,14 @@
+format: 1
+cores:
+  main:
+    sram:
+      code: {region: ssram0, offset: 0x0, size: 0x10000}
+      ram:  {region: ssram1, offset: 0x0, size: 0x10000}
+    processor: cortex_m33
+    abi: aapcs_vfp
+    clock_hz: 20000000
+    runtimes: [freertos, baremetal, rtx5]
+memory:
+  ssram0: {size: 0x400000, views: {main: 0x10000000}}
+  ssram1: {size: 0x200000, views: {main: 0x38000000}}
+bindings: {}

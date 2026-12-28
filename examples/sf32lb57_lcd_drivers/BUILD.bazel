@@ -1,0 +1,25 @@
+load("@sf32lb57_lcd_drivers_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application")
+load("@sifli_sdk//components/blink:defs.bzl", "blink_image")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "led_tasks",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:blink_runner",
+        "@sifli_sdk//components/freertos:headers",
+        "@sifli_sdk//components/log",
+        "@sifli_sdk//components/output",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+        "@sifli_sdk//components/uart_driver",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = blink_image(app = ":led_tasks"),
+    plan = PLAN,
+)

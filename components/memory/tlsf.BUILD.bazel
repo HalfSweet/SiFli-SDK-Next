@@ -1,0 +1,13 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "tlsf",
+    srcs = ["tlsf.c"],
+    hdrs = ["tlsf.h"],
+    includes = ["."],
+    local_defines = select({
+        "@platforms//os:none": ["NDEBUG"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//visibility:public"],
+)

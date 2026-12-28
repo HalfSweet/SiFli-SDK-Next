@@ -1,0 +1,7 @@
+# Vendor register and instruction headers and calibration sources keep their upstream layout.
+components/ll/*/*.h
+components/ll/*/*/*.h
+components/ble_controller/ble_rf_cal.h
+components/ble_controller/bt_rf_fulcal.c
+components/ble_controller/lcpu_config_type_int.h
+components/ptm/ptm_ins.h

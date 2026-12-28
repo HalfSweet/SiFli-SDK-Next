@@ -1,0 +1,24 @@
+"""FreeRTOS sources and Cortex-M33 port from the selected source tree."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+PORT = "portable/GCC/ARM_CM33_NTZ/non_secure"
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["include/*.h", PORT + "/*.h"]),
+    includes = ["include", PORT],
+)
+
+filegroup(
+    name = "sources",
+    srcs = [
+        "list.c",
+        "queue.c",
+        "tasks.c",
+        PORT + "/port.c",
+        PORT + "/portasm.c",
+    ],
+)

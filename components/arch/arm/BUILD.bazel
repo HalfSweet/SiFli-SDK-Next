@@ -1,0 +1,31 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "cortex_m33",
+    constraint_setting = "//components/arch:processor",
+)
+
+constraint_value(
+    name = "aapcs_soft",
+    constraint_setting = "//components/arch:abi",
+)
+
+constraint_value(
+    name = "aapcs_vfp",
+    constraint_setting = "//components/arch:abi",
+)
+
+# The prebuilt SiFli host archives also require short enums and 16-bit wchar_t.
+constraint_value(
+    name = "aapcs_vfp_short",
+    constraint_setting = "//components/arch:abi",
+)
+
+platform(
+    name = "cortex_m33_base",
+    constraint_values = [
+        "@platforms//os:none",
+        "@platforms//cpu:armv8-m",
+        ":cortex_m33",
+    ],
+)

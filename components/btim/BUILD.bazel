@@ -1,0 +1,21 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "btim",
+    srcs = ["btim.c"],
+    hdrs = ["btim.h"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+        "//components/power:lock",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)

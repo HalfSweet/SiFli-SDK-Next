@@ -1,0 +1,9 @@
+# pyproject.toml identifies the managed Python environment, so lint rules stay here.
+extend = "pyproject.toml"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# sdk.py checks the interpreter before importing managed packages.
+"sdk.py" = ["E402"]

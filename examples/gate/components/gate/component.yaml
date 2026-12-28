@@ -1,0 +1,12 @@
+format: 1
+schema:
+  type: object
+  additionalProperties: false
+  required: [pin, delay_ms]
+  properties:
+    pin: {type: string}
+    delay_ms: {type: integer, minimum: 1, maximum: 1000, default: 2}
+checks:
+  - {assert: '"text_log" in capabilities', message: 'text sink required'}
+claims:
+  output: {kind: pin, bind: cfg.pin}

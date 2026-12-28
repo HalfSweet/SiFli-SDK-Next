@@ -1,0 +1,97 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load(":defs.bzl", "ezip_animation", "ezip_images")
+
+# The stream header, for any target.
+cc_library(
+    name = "info",
+    srcs = ["info.c"],
+    hdrs = ["ezip.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "ezip",
+    srcs = ["ezip.c"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/driver:port",
+        "//components/ll",
+        "//components/memory:regions",
+        "//components/power:lock",
+        "//components/runtime:semaphore",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [":info"],
+)
+
+py_library(
+    name = "ezipc",
+    srcs = glob(["ezipc/*.py"]),
+    visibility = ["//visibility:public"],
+    deps = ["@host_deps//numpy"],
+)
+
+py_binary(
+    name = "compile",
+    srcs = ["compile.py"],
+    main_module = "components.ezip.compile",
+    python_version = "3.14",
+    visibility = ["//visibility:public"],
+    deps = [":ezipc"],
+)
+
+ezip_images(
+    name = "test_disc",
+    testonly = True,
+    srcs = ["testing/disc.png"],
+    block_rows = 8,
+    format = "argb8565",
+)
+
+ezip_images(
+    name = "test_dots",
+    testonly = True,
+    srcs = ["testing/dots.png"],
+)
+
+ezip_images(
+    name = "test_blink",
+    testonly = True,
+    srcs = ["testing/blink.gif"],
+    format = "rgb565",
+)
+
+ezip_animation(
+    name = "test_turn",
+    testonly = True,
+    srcs = [
+        "testing/dots.png",
+        "testing/dots_back.png",
+    ],
+    delay_ms = 40,
+    plays = 3,
+)
+
+cc_test(
+    name = "info_test",
+    size = "small",
+    srcs = ["info_test.c"],
+    deps = [
+        ":info",
+        ":test_blink",
+        ":test_disc",
+        ":test_dots",
+        ":test_turn",
+    ],
+)

@@ -1,0 +1,29 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "api",
+    hdrs = ["pdm.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//components/driver"],
+)
+
+cc_library(
+    name = "pdm",
+    srcs = ["pdm.c", "internal.h"] + select({
+        "//components/soc/sf32lb52x": ["sf32lb52.c"],
+        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//conditions:default": [],
+    }),
+    implementation_deps = [
+        "//components/audio:port",
+        "//components/clock",
+        "//components/ll",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [":api"],
+)

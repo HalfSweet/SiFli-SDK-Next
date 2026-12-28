@@ -1,0 +1,108 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+_BACKENDS = ["baremetal", "freertos", "rtx5"]
+
+string_setting(
+    name = "backend",
+    build_setting_default = "freertos",
+    values = _BACKENDS,
+)
+
+[
+    config_setting(
+        name = backend,
+        flag_values = {":backend": backend},
+    )
+    for backend in _BACKENDS
+]
+
+cc_library(
+    name = "time",
+    hdrs = ["time.h"],
+)
+
+cc_library(
+    name = "tick",
+    hdrs = ["tick.h"],
+)
+
+cc_library(
+    name = "api",
+    hdrs = ["api.h"],
+)
+
+cc_library(
+    name = "runtime",
+    target_compatible_with = ["@platforms//os:none"],
+    deps = [":api"] + select({
+        ":" + backend: ["//components/" + backend]
+        for backend in _BACKENDS
+    }),
+)
+
+# The build setting defaults to FreeRTOS even on the host. Pick the platform
+# first so host driver tests have no embedded runtime dependencies.
+alias(
+    name = "mutex_port",
+    actual = select({
+        ":" + backend: "//components/" + backend + ":mutex_port"
+        for backend in _BACKENDS
+    }),
+    visibility = ["//visibility:private"],
+)
+
+cc_library(
+    name = "mutex",
+    srcs = select({
+        "@platforms//os:none": ["mutex.c"],
+        "//conditions:default": ["mutex_posix.c"],
+    }),
+    hdrs = ["mutex.h"],
+    defines = select({
+        "@platforms//os:none": ["SF_MUTEX_EMBEDDED"],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "@platforms//os:none": [
+            ":mutex_port",
+            "//components/cmsis",
+        ],
+        "//conditions:default": [],
+    }),
+    linkopts = select({
+        "@platforms//os:none": [],
+        "//conditions:default": ["-pthread"],
+    }),
+)
+
+alias(
+    name = "sem_port",
+    actual = select({
+        ":" + backend: "//components/" + backend + ":sem_port"
+        for backend in _BACKENDS
+    }),
+    visibility = ["//visibility:private"],
+)
+
+cc_library(
+    name = "semaphore",
+    srcs = select({
+        "@platforms//os:none": ["semaphore.c"],
+        "//conditions:default": ["semaphore_posix.c"],
+    }),
+    hdrs = ["semaphore.h"],
+    defines = select({
+        "@platforms//os:none": ["SF_SEM_EMBEDDED"],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "@platforms//os:none": [
+            ":sem_port",
+            "//components/cmsis",
+        ],
+        "//conditions:default": [],
+    }),
+)

@@ -1,0 +1,9 @@
+format: 1
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  properties:
+    data_cache: {type: boolean, default: true, title: Enable data cache after installing the MPU map}
+claims:
+  controller: {kind: peripheral, bind: 'core + "_mpu"'}

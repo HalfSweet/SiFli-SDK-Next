@@ -1,0 +1,41 @@
+load("@ezip_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/ezip:defs.bzl", "ezip_images")
+
+exports_files(["product.yaml"])
+
+ezip_images(
+    name = "icons",
+    srcs = [
+        "badge.png",
+        "spinner.gif",
+    ],
+)
+
+# Blocks let the decoder skip the rows above an area.
+ezip_images(
+    name = "backgrounds",
+    srcs = ["dial.png"],
+    block_rows = 16,
+    format = "rgb565",
+)
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        ":backgrounds",
+        ":icons",
+        "@sifli_sdk//components/clock",
+        "@sifli_sdk//components/cmsis",
+        "@sifli_sdk//components/ezip",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(deps = [":application"]),
+    plan = PLAN,
+)

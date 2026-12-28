@@ -1,0 +1,10 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    components:
+      startup: {}
+      app_entry: {}
+      flash: {}

@@ -1,0 +1,6 @@
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "sf32lb56x",
+    constraint_setting = "//components/soc:soc",
+)

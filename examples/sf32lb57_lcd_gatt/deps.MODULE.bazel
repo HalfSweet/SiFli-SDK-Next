@@ -1,0 +1,14 @@
+# The HCI definitions and GATT host share one SiFli-Bluetooth checkout.
+# Keep the SDK default or uncomment one selection.
+bluetooth = use_extension("@sifli_sdk//components/bluetooth:extensions.bzl", "bluetooth")
+
+# bluetooth.release(version = "a057d208d7395567ed1bd8cbca8d29cc9b5df255")
+
+# Apply both port patches in order to an unmodified checkout.
+# bluetooth.local(
+#     path = "../SiFli-Bluetooth",
+#     patches = [
+#         "@sifli_sdk//components/bluetooth:hci.patch",
+#         "@sifli_sdk//components/ble_host:host.patch",
+#     ],
+# )

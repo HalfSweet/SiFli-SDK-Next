@@ -1,0 +1,10 @@
+startup --output_base=.sdk/bazel
+common --enable_bzlmod
+build --symlink_prefix=.sdk/bazel-
+build --incompatible_enable_cc_toolchain_resolution
+build --nostamp
+# Keep debug information in every ELF, including the default fastbuild mode.
+build --strip=never
+build --incompatible_strict_action_env
+build --show_result=10
+build:atfe --@sifli_sdk//toolchains:compiler=atfe

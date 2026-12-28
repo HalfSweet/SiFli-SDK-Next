@@ -1,0 +1,15 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+exports_files(["component.yaml"])
+
+cc_library(
+    name = "gate",
+    srcs = ["gate.c"],
+    hdrs = ["gate.h"],
+    implementation_deps = [
+        "@sifli_sdk//components/log",
+        "@sifli_sdk//components/output",
+        "@sifli_sdk//components/runtime:time",
+    ],
+    visibility = ["//visibility:public"],
+)

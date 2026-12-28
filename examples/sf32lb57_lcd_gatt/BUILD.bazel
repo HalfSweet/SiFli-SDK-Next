@@ -1,0 +1,34 @@
+load("@sf32lb57_lcd_gatt_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sifli_sdk//bazel:application.bzl", "component_deps", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/ble_controller:defs.bzl", "embed_controller")
+load(":defs.bzl", "gatt_bindings")
+
+exports_files(["product.yaml"])
+
+embed_controller(
+    name = "radio_boot",
+    plan = PLAN,
+)
+
+cc_library(
+    name = "gatt",
+    srcs = ["main.c"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb57-lcd:runner",
+        ":radio_boot",
+        "@sifli_sdk//components/cmsis",
+        "@sifli_sdk//components/log:api",
+        "@sifli_sdk//components/runtime:api",
+        "@sifli_sdk//components/runtime:time",
+    ] + component_deps(PLAN["images"]["app"]),
+)
+
+firmware_application(
+    app = firmware_image(
+        deps = [":gatt"],
+        bindings = {"ble_host": gatt_bindings},
+    ),
+    plan = PLAN,
+)

@@ -1,0 +1,38 @@
+"""LVGL software renderer, core and widgets from the pinned source release."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob(["*.h", "src/**/*.h"]),
+    includes = ["."],
+)
+
+filegroup(
+    name = "sources",
+    srcs = [
+        "src/lv_init.c",
+        "src/libs/bin_decoder/lv_bin_decoder.c",
+        "src/osal/lv_os.c",
+        "src/osal/lv_os_none.c",
+        "src/others/observer/lv_observer.c",
+        "src/stdlib/lv_mem.c",
+    ] + glob([
+        "src/core/*.c",
+        "src/display/*.c",
+        "src/draw/*.c",
+        "src/draw/sw/*.c",
+        "src/draw/sw/blend/*.c",
+        # Each native font source checks its own lv_conf.h option.
+        "src/font/*.c",
+        "src/indev/*.c",
+        "src/layouts/**/*.c",
+        "src/misc/**/*.c",
+        "src/stdlib/builtin/*.c",
+        "src/themes/**/*.c",
+        "src/tick/*.c",
+        "src/widgets/**/*.c",
+    ]) + glob(["src/draw/convert/*.c"], allow_empty = True),  # Separate in 9.4.
+)

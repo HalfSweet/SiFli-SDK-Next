@@ -1,0 +1,15 @@
+format: 1
+bundle_size: 0x30000
+images:
+  baremetal:
+    slot: {offset: 0x0, size: 0x10000}
+    code: {region: ssram0, offset: 0x0, size: 0x10000}
+    ram:  {region: ssram1, offset: 0x0, size: 0x10000}
+  freertos:
+    slot: {offset: 0x10000, size: 0x10000}
+    code: {region: ssram0, offset: 0x10000, size: 0x10000}
+    ram:  {region: ssram1, offset: 0x10000, size: 0x10000}
+  rtx5:
+    slot: {offset: 0x20000, size: 0x10000}
+    code: {region: ssram0, offset: 0x20000, size: 0x10000}
+    ram:  {region: ssram1, offset: 0x20000, size: 0x10000}

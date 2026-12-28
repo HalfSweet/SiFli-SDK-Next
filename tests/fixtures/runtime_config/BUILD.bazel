@@ -1,0 +1,78 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("@test_runtime_config_plan//:plan.bzl", "PLAN")
+load("//bazel:product.bzl", "firmware_image", "firmware_product")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "free_config",
+    hdrs = ["config/FreeRTOSConfig.h"],
+    strip_include_prefix = "config",
+    visibility = ["//visibility:public"],
+    deps = ["//components/freertos:defaults"],
+)
+
+cc_library(
+    name = "rtx_config",
+    hdrs = ["config/RTX_Config.h"],
+    strip_include_prefix = "config",
+    visibility = ["//visibility:public"],
+    deps = ["//components/rtx5:defaults"],
+)
+
+cc_library(
+    name = "local_config",
+    hdrs = ["config/local_config.h"],
+    strip_include_prefix = "config",
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    local_defines = select({
+        "//components/runtime:freertos": ["TEST_FREERTOS"],
+        "//components/runtime:rtx5": [],
+    }),
+    target_compatible_with = ["//components/arch/arm:cortex_m33"],
+    deps = [
+        "//components/runtime:api",
+        "//tests/fixtures/runtime_config/local",
+    ] + select({
+        "//components/runtime:freertos": ["//components/freertos:headers"],
+        "//components/runtime:rtx5": ["//components/rtx5:headers"],
+    }),
+)
+
+firmware_product(
+    name = "firmware",
+    images = {
+        "free_default": firmware_image(deps = [":application"]),
+        "free_custom": firmware_image(
+            deps = [":application"],
+            configs = {
+                "freertos": ":free_config",
+                "//tests/fixtures/runtime_config/local:config": ":local_config",
+            },
+        ),
+        "rtx_default": firmware_image(deps = [":application"]),
+        "rtx_custom": firmware_image(
+            deps = [":application"],
+            configs = {"rtx5": ":rtx_config"},
+        ),
+    },
+    plan = PLAN,
+)
+
+py_test(
+    name = "config_test",
+    size = "small",
+    srcs = ["config_test.py"],
+    data = [":firmware"],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@rules_python//python/runfiles",
+    ],
+)

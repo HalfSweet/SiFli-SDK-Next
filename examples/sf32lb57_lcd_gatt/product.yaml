@@ -1,0 +1,18 @@
+format: 1
+board: sf32lb57-lcd
+images:
+  app:
+    core: hcpu
+    components:
+      startup: {}
+      app_entry: {}
+      flash: {}
+      ble_host:
+        peripheral: {local_name: SiFli-57-GATT}
+  lcpu:
+    core: lcpu
+    runtime: baremetal
+    embedded_in: app
+    rom: bluetooth
+    components:
+      ble_controller: {}

@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "policy",
+    srcs = ["policy.c"],
+    hdrs = ["mpu.h"],
+    visibility = ["//tests:__pkg__"],
+)
+
+cc_library(
+    name = "mpu",
+    srcs = ["mpu.c"],
+    defines = ["SF_CONFIGURE_MPU"],
+    implementation_deps = ["//components/cmsis"],
+    target_compatible_with = [
+        "//components/soc/sf32lb57x",
+        "//components/soc:hcpu",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":policy"],
+)
+
+cc_test(
+    name = "mpu_test",
+    size = "small",
+    srcs = ["mpu_test.c"],
+    visibility = ["//tests:__pkg__"],
+    deps = [":policy"],
+)

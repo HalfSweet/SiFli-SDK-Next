@@ -1,0 +1,18 @@
+# sdk.py init includes this file in the standalone application's MODULE.bazel.
+# Keep the SDK default or uncomment one selection for all images.
+lvgl = use_extension("@sifli_sdk//components/lvgl:extensions.bzl", "lvgl")
+
+# lvgl.release(version = "9.3.0")
+
+# An application archive supplies its own patches, even for an official tag.
+# lvgl.archive(
+#     url = "https://codeload.github.com/lvgl/lvgl/tar.gz/refs/tags/v9.4.0",
+#     type = "tar.gz",
+#     sha256 = "932c864de98431b38c5758a87f1de12bbee7b76943b8312bcf13d2f29ac14627",
+#     strip_prefix = "lvgl-9.4.0",
+#     patches = ["@sifli_sdk//components/lvgl:tlsf.patch"],
+# )
+
+# Use a checkout next to the standalone application. If the fork has a different
+# source layout, add build_file = "//:lvgl.BUILD.bazel" with your own source list.
+# lvgl.local(path = "../lvgl")

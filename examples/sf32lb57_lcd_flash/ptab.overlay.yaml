@@ -1,0 +1,3 @@
+# Run the RGB application's data and stack in the 64 KiB released by BL2 code.
+partitions:
+  - {op: override, name: hcpu_ram_data, offset: 0x20000, size: 64KB}

@@ -1,0 +1,53 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "mosaico",
+    constraint_setting = "//components/boards:board",
+)
+
+exports_files(["board.yaml"])
+
+TARGET = [
+    "//components/soc/sf32lb57x",
+    "//components/soc:hcpu",
+]
+
+cc_library(
+    name = "i2c",
+    srcs = ["i2c.c"],
+    hdrs = ["i2c.h"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = TARGET,
+    deps = ["//components/i2c_master"],
+)
+
+cc_library(
+    name = "expander",
+    srcs = ["expander.c"],
+    hdrs = ["expander.h"],
+    implementation_deps = [
+        "//components/runtime:mutex",
+        "//components/tca9555",
+    ],
+    target_compatible_with = TARGET,
+    deps = ["//components/i2c_master"],
+)
+
+cc_library(
+    name = "display",
+    srcs = ["display.c"],
+    hdrs = ["display.h"],
+    implementation_deps = [
+        ":expander",
+        "//components/lcdc",
+        "//components/pinmux",
+        "//components/runtime:time",
+    ],
+    target_compatible_with = TARGET,
+    deps = [
+        "//components/co5300",
+        "//components/i2c_master",
+    ],
+)

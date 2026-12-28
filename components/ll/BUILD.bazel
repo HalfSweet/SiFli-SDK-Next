@@ -1,0 +1,22 @@
+"""The selected target SoC supplies exactly one set of SiFli LL headers."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "ll",
+    hdrs = glob(["common/*.h"]) + select({
+        "//components/soc/sf32lb52x": glob(["sf32lb52x/**/*.h"]),
+        "//components/soc/sf32lb57x": glob(["sf32lb57x/**/*.h"]),
+    }),
+    includes = select({
+        "//components/soc/sf32lb52x": ["sf32lb52x"],
+        "//components/soc/sf32lb57x": ["sf32lb57x"],
+    }),
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = ["//components/cmsis"],
+)

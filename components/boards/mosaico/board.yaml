@@ -1,0 +1,27 @@
+# Mosaico core board V1.0 with the SF32LB57-MOD-WD module. The package has only
+# PSRAM on MPI1 and MPI2. The module adds the NOR on MPI3.
+format: 1
+soc: sf32lb57x
+part: sf32lb57eybbn6
+cores:
+  hcpu:
+    capabilities: [text_log, usart1, i2c1, i2c2]
+    dma_masters:
+      mpi3_nor: [gpdma1, lcdc, ezip]
+memory:
+  mpi1_psram: {source: mpi1}
+  mpi2_psram: {source: mpi2}
+  mpi3_nor: {source: mpi3, type: nor, size: 0x1000000}
+nor: {erase_size: 0x1000}
+fixed:
+  nor:
+    signals:
+      MPI3_CS: PA12
+      MPI3_DIO1: PA13
+      MPI3_DIO2: PA14
+      MPI3_DIO0: PA15
+      MPI3_CLK: PA16
+      MPI3_DIO3: PA17
+defaults:
+  # The boot ROM leaves USART1 running on PA18 and PA19, wired to the USB-UART.
+  console: {uart: uart1, baud_rate: 1000000}

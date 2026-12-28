@@ -1,0 +1,47 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("@test_lvgl_plan//:plan.bzl", "PLAN")
+load("//bazel:product.bzl", "firmware_image", "firmware_product")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "custom_header",
+    hdrs = ["lv_conf.h"],
+    strip_include_prefix = ".",
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "//components/lvgl",
+        "//components/runtime:api",
+    ],
+)
+
+firmware_product(
+    name = "firmware",
+    images = {
+        "ui": firmware_image(deps = [":application"]),
+        "compact": firmware_image(
+            deps = [":application"],
+            configs = {"lvgl": ":custom_header"},
+        ),
+    },
+    plan = PLAN,
+)
+
+py_test(
+    name = "config_test",
+    size = "small",
+    srcs = ["config_test.py"],
+    data = [":firmware"],
+    visibility = ["//tests:__pkg__"],
+    deps = [
+        "@host_deps//pyelftools",
+        "@host_deps//unicorn",
+        "@rules_python//python/runfiles",
+    ],
+)

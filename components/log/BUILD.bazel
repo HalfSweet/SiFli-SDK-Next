@@ -1,0 +1,46 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# Boards and raw text users do not need the formatter or a runtime.
+cc_library(
+    name = "api",
+    hdrs = ["log.h"],
+)
+
+# The C library's stdout and stderr on top of sf_log_write(). GNU ld meets these
+# libraries before printf, so it must link their objects without a reference.
+# Section garbage collection drops them from images that never print.
+cc_library(
+    name = "stdio",
+    srcs = ["stdio.c"],
+    target_compatible_with = ["@platforms//os:none"],
+    deps = [":api"],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "log",
+    srcs = ["log.c"],
+    implementation_deps = ["//components/runtime:mutex"],
+    deps = [":api"] + select({
+        "@platforms//os:none": [":stdio"],
+        "//conditions:default": [],
+    }),
+    alwayslink = True,
+)
+
+cc_test(
+    name = "log_test",
+    size = "small",
+    srcs = [
+        "log_compile_out_test.c",
+        "log_test.c",
+    ],
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":log"],
+)

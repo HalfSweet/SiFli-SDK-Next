@@ -1,0 +1,7 @@
+load("@test_sf32lb52_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+
+firmware_application(
+    app = firmware_image(deps = ["//tests/analog:application"]),
+    plan = PLAN,
+)
