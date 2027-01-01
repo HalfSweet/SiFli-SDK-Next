@@ -15,7 +15,8 @@ bool sf_dma_port_available(unsigned channel)
 
 unsigned sf_dma_port_width(sf_dma_request_t request)
 {
-    return request >= SF_DMA_PTM1_RX0 ? 0 : 1;
+    /* This chip has no PTM. The audio processor moves words. */
+    return request >= SF_DMA_AUDPRC_TX0 ? 4 : request >= SF_DMA_PTM1_RX0 ? 0 : 1;
 }
 
 void sf_dma_port_select(unsigned channel, sf_dma_request_t request)
@@ -46,6 +47,11 @@ sf_err_t sf_dma_port_start(unsigned channel, sf_dma_request_t request, void *dst
         config |= LL_DMAC_PRIORITY_HIGH;
     }
 
+    const unsigned width = sf_dma_port_width(request);
+    if (width == 4) {
+        config |= DMAC_CCR1_PSIZE_1 | DMAC_CCR1_MSIZE_1;
+    }
+
     ll_dmac_clear_flag_gi(hwp_dmac1, channel);
     prepare_irq(channel, mode);
     config |= DMAC_CCR1_TCIE | DMAC_CCR1_TEIE;
@@ -53,11 +59,11 @@ sf_err_t sf_dma_port_start(unsigned channel, sf_dma_request_t request, void *dst
         config |= DMAC_CCR1_CIRC | DMAC_CCR1_HTIE;
     }
     WRITE_REG(ch->CCR, config);
-    /* One byte per peripheral request. Clear any previous owner's burst. */
+    /* One access per peripheral request. Clear any previous owner's burst. */
     ll_dmac_set_burst_size(ch, 0);
     ll_dmac_set_cpar(ch, device);
     ll_dmac_set_cm0ar(ch, (uintptr_t)(dst ? dst : src));
-    ll_dmac_set_ndt(ch, size);
+    ll_dmac_set_ndt(ch, size / width);
     __DMB();
     ll_dmac_enable_channel(ch);
     return SF_OK;

@@ -1,0 +1,13 @@
+load("@audio_codec52_plan//:plan.bzl", "PLAN")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//components/dma:bindings.bzl", "dma_bindings")
+
+exports_files(["product.yaml"])
+
+firmware_application(
+    app = firmware_image(
+        deps = ["//tests/audio/codec:application"],
+        bindings = {"dma": dma_bindings},
+    ),
+    plan = PLAN,
+)

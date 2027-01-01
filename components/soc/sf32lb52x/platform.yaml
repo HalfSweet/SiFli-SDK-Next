@@ -31,6 +31,8 @@ bindings:
   wdt: {kind: peripheral, id: WDT1, cores: [hcpu], value: 1, symbol: sf_wdt_hcpu}
   i2s1: {kind: peripheral, id: I2S1, cores: [hcpu], value: 1, symbol: sf_i2s1}
   pdm1: {kind: peripheral, id: PDM1, cores: [hcpu], value: 1, symbol: sf_pdm1}
+  audprc: {kind: peripheral, id: AUDPRC, cores: [hcpu], value: 1, symbol: sf_audprc}
+  audcodec: {kind: peripheral, id: AUDCODEC, cores: [hcpu], value: 1, symbol: sf_audcodec}
   ptc1: {kind: peripheral, id: PTC1, cores: [hcpu], value: 1, symbol: sf_ptc1}
   dma1_ch1: {kind: dma, id: dma1.ch1, cores: [hcpu], value: 1}
   dma1_ch2: {kind: dma, id: dma1.ch2, cores: [hcpu], value: 2}

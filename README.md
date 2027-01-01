@@ -19,7 +19,7 @@ Choose a part number or a board in `product.yaml`. Add the drivers and board sup
   - Independent **I²C1–4** buses on the SF32LB52 and SF32LB57 HCPU support polling and cancellable interrupt transfers. The **SHT30** sensor and **AW9523** expander drivers use an open bus handle and a 7-bit address. Each device can inherit the bus speed or select 100 or 400 kHz.
   - **SPI1–2** and **USART1–3** support polling, blocking DMA TX, one-shot asynchronous transfers and circular DMA. The SF32LB52 DMAC1 and SF32LB57 GPDMA1 provide eight channels each.
   - **GPIO1** inputs, push-pull outputs and edge interrupts. [Other HCPU peripherals](docs/peripherals.md) include timers, PWM, input capture, [quadrature encoders](docs/capture.md#quadrature-encoders), RTC, the watchdog, hardware CRC, chip ID and hardware random bytes.
-  - [Analog sampling](docs/analog.md) covers GPADC and die temperature. [Digital audio](docs/audio.md) supports PDM and I²S. [SD memory](docs/peripherals.md#sd-memory-cards) supports sector reads and writes over one or four data lines.
+  - [Analog sampling](docs/analog.md) covers GPADC and die temperature. [Audio](docs/audio.md) mixes tracks and shares the microphone through the codec of the chip, and supports PDM and I²S. [SD memory](docs/peripherals.md#sd-memory-cards) supports sector reads and writes over one or four data lines.
   - **[Programmable I/O](docs/ptm.md)** on the four PTM1 cores of SF32LB57, with a compiler for the PTM language, an assembler and FIFO access through DMA.
   - **[Compressed images](docs/ezip.md)** for the EZIP decoder of SF32LB52 and SF32LB57. The build compresses PNG files and animations from GIF or APNG files. The decoder unpacks an image or a frame to memory while the CPU sleeps.
   - **[Display and LVGL](docs/display.md)** use a common pixel interface for asynchronous QSPI transfers and DPI frame swaps. Both SF32LB57-LCD examples use double buffering. The drivers and LVGL also work independently. Each image can [supply its own `lv_conf.h`](docs/display.md#configure-lvgl) for the selected LVGL source.
@@ -192,6 +192,7 @@ Edit `main.c` and `product.yaml` in the new project. It has its own Bzlmod works
 | [`freertos`](examples/freertos/) | `lab` | FreeRTOS | Two pulse instances and project-local [debug and release presets](examples/freertos/configs/) |
 | [`gate`](examples/gate/) | `lab` | FreeRTOS | Application-local component with logical output claims and generated C bindings |
 | [`hello`](examples/hello/) | `sf32lb57-lcd`, `sf32lb52-lcd`, `mosaico`, `nano` | FreeRTOS | Logs, `printf` and the default heap on the optional [UART console](docs/logging.md#uart-console) |
+| [`audio`](examples/audio/) | `sf32lb57-lcd`, `sf32lb52-lcd` | FreeRTOS | Mix music and a chime through the [audio middleware](docs/audio.md) and the codec of the chip, and log the microphone level |
 | [`ezip`](examples/ezip/) | `sf32lb57-lcd`, `sf32lb52-lcd`, `mosaico`, `nano` | FreeRTOS | Decode [compressed images](docs/ezip.md), an area of one and an animation, blocking and in the background |
 | [`rtx`](examples/rtx/) | `lab` | CMSIS-RTX5 | CMSIS-RTOS2 RTX5 runtime adapter |
 | [`nano`](examples/nano/) | `nano` | bare-metal | SF32LB52 SRAM application driving `PA41` |
@@ -243,7 +244,7 @@ Edit `main.c` and `product.yaml` in the new project. It has its own Bzlmod works
 | [Peripheral Drivers](docs/drivers.md) | Driver framework, DMA, I²C, SPI, UART (polling/async/circular), GPIO, SHT30, AW9523, and Pulse |
 | [Clocks](docs/clock.md) | Reading clocks, changing HCLK at run time, following a change in a driver and sharing DLL2 |
 | [Low Power](docs/power.md) | Light sleep, wake sources, clock holds and board qualification |
-| [HCPU Peripherals](docs/peripherals.md) | Family coverage, analog sampling, timekeeping, digital audio and SD memory |
+| [HCPU Peripherals](docs/peripherals.md) | Family coverage, analog sampling, timekeeping, audio and SD memory |
 | [EZIP images](docs/ezip.md) | PNG and GIF compression, animations, decoder API, image formats and limits of the hardware |
 | [Display and LVGL](docs/display.md) | LCD controller, panel drivers, buffer ownership and LVGL examples |
 | [Logging](docs/logging.md) | Severity levels, per-tag filters, the optional UART console, custom sinks, compile-time stripping, and printf format subset |

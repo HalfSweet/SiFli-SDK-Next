@@ -35,6 +35,12 @@ typedef enum {
     SF_DMA_PTM1_RX0,
     SF_DMA_PTM1_TX0 = SF_DMA_PTM1_RX0 + 4,
     SF_DMA_PTM1_TX3 = SF_DMA_PTM1_TX0 + 3,
+    /* The FIFOs of the audio processor hold words too. TX fills playback channel 0,
+     * and RX empties capture channel 0. Add n for channel n. */
+    SF_DMA_AUDPRC_TX0,
+    SF_DMA_AUDPRC_TX3 = SF_DMA_AUDPRC_TX0 + 3,
+    SF_DMA_AUDPRC_RX0,
+    SF_DMA_AUDPRC_RX1,
 } sf_dma_request_t;
 
 /* Initialize once before publishing the pool. Bit 0 grants channel 1.

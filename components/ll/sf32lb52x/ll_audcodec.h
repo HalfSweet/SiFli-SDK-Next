@@ -303,6 +303,36 @@ static inline void ll_audcodec_adc_set_channel_config(AUDCODEC_TypeDef *codec, u
 }
 
 /**
+ * @brief Set the ADC channel rough and fine volume (ADC_CHx_CFG.ROUGH_VOL / FINE_VOL).
+ * @param[in] codec AUDCODEC instance pointer.
+ * @param[in] ch    Channel index (0 or 1).
+ * @param[in] rough Rough volume (4 bits, 6 dB steps).
+ * @param[in] fine  Fine volume (4 bits, 0.5 dB steps).
+ */
+static inline void ll_audcodec_adc_set_channel_volume(AUDCODEC_TypeDef *codec, uint32_t ch,
+        uint32_t rough, uint32_t fine)
+{
+    if (ch == 0U)
+    {
+        MODIFY_REG(codec->ADC_CH0_CFG,
+                   AUDCODEC_ADC_CH0_CFG_ROUGH_VOL | AUDCODEC_ADC_CH0_CFG_FINE_VOL,
+                   MAKE_REG_VAL(rough, AUDCODEC_ADC_CH0_CFG_ROUGH_VOL_Msk,
+                                AUDCODEC_ADC_CH0_CFG_ROUGH_VOL_Pos) |
+                   MAKE_REG_VAL(fine, AUDCODEC_ADC_CH0_CFG_FINE_VOL_Msk,
+                                AUDCODEC_ADC_CH0_CFG_FINE_VOL_Pos));
+    }
+    else if (ch == 1U)
+    {
+        MODIFY_REG(codec->ADC_CH1_CFG,
+                   AUDCODEC_ADC_CH1_CFG_ROUGH_VOL | AUDCODEC_ADC_CH1_CFG_FINE_VOL,
+                   MAKE_REG_VAL(rough, AUDCODEC_ADC_CH1_CFG_ROUGH_VOL_Msk,
+                                AUDCODEC_ADC_CH1_CFG_ROUGH_VOL_Pos) |
+                   MAKE_REG_VAL(fine, AUDCODEC_ADC_CH1_CFG_FINE_VOL_Msk,
+                                AUDCODEC_ADC_CH1_CFG_FINE_VOL_Pos));
+    }
+}
+
+/**
  * @brief Enable/disable the ADC channel DMA (ADC_CHx_CFG.DMA_EN).
  * @param[in] codec AUDCODEC instance pointer.
  * @param[in] ch    Channel index, 0 or 1.

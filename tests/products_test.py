@@ -108,6 +108,7 @@ class ProductsTest(unittest.TestCase):
 
     def test_default_xip(self):
         for product in (
+            "audio",
             "sf32lb57_lcd",
             "sf32lb57_lcd_async",
             "sf32lb57_lcd_audio",

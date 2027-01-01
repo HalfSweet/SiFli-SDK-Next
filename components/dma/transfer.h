@@ -36,6 +36,12 @@ static const dma_endpoint_t endpoints[] = {
     [SF_DMA_PTM1_TX0 + 2] = {66, (uintptr_t)&hwp_ptm1->OFIFO2},
     [SF_DMA_PTM1_TX0 + 3] = {67, (uintptr_t)&hwp_ptm1->OFIFO3},
 #endif
+    [SF_DMA_AUDPRC_TX0] = {51, (uintptr_t)&hwp_audprc->TX_CH0_ENTRY},
+    [SF_DMA_AUDPRC_TX0 + 1] = {50, (uintptr_t)&hwp_audprc->TX_CH1_ENTRY},
+    [SF_DMA_AUDPRC_TX0 + 2] = {49, (uintptr_t)&hwp_audprc->TX_CH2_ENTRY},
+    [SF_DMA_AUDPRC_TX0 + 3] = {48, (uintptr_t)&hwp_audprc->TX_CH3_ENTRY},
+    [SF_DMA_AUDPRC_RX0] = {53, (uintptr_t)&hwp_audprc->RX_CH0_ENTRY},
+    [SF_DMA_AUDPRC_RX1] = {52, (uintptr_t)&hwp_audprc->RX_CH1_ENTRY},
 };
 
 /* Replace the granted CPU pointers with the addresses the controller drives. */

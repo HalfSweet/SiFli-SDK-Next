@@ -1,4 +1,63 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+TARGET = select({
+    "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+    "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+# Outputs, tracks, inputs and readers over any endpoint. No hardware.
+cc_library(
+    name = "audio",
+    srcs = [
+        "input.c",
+        "irq.h",
+        "output.c",
+        "queue.h",
+    ],
+    hdrs = [
+        "audio.h",
+        "state.h",
+    ],
+    implementation_deps = select({
+        "@platforms//os:none": ["//components/cmsis"],
+        "//conditions:default": [],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        "//components/driver",
+        "//components/runtime:semaphore",
+    ],
+)
+
+cc_test(
+    name = "audio_test",
+    size = "small",
+    srcs = ["audio_test.c"],
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":audio"],
+)
+
+# The speaker output and the microphone input of the chip as endpoints.
+cc_library(
+    name = "codec",
+    srcs = ["codec.c"],
+    hdrs = ["codec.h"],
+    implementation_deps = [
+        "//components/audcodec",
+        "//components/audprc",
+    ],
+    target_compatible_with = TARGET,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":audio",
+        "//components/audprc:api",
+    ],
+)
 
 cc_library(
     name = "port",
@@ -7,12 +66,10 @@ cc_library(
     implementation_deps = [
         "//components/cmsis",
     ],
-    target_compatible_with = select({
-        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
-        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
-        "//conditions:default": ["@platforms//:incompatible"],
-    }),
+    target_compatible_with = TARGET,
     visibility = [
+        "//components/audcodec:__pkg__",
+        "//components/audprc:__pkg__",
         "//components/i2s:__pkg__",
         "//components/pdm:__pkg__",
     ],

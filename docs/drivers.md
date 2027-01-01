@@ -102,8 +102,9 @@ Include [`components/dma/dma.h`](../components/dma/dma.h). Call `sf_dma_acquire(
 | USART2 | `SF_DMA_UART2_RX` | `SF_DMA_UART2_TX` |
 | USART3 | `SF_DMA_UART3_RX` | `SF_DMA_UART3_TX` |
 | [PTM1](ptm.md#fifos-and-dma) core `n`, SF32LB57 | `SF_DMA_PTM1_RX0 + n` | `SF_DMA_PTM1_TX0 + n` |
+| [Audio processor](audio.md#audio-processor-and-codec-drivers), capture channel `n` of 2 and playback channel `n` of 4 | `SF_DMA_AUDPRC_RX0 + n` | `SF_DMA_AUDPRC_TX0 + n` |
 
-`sf_dma_acquire` returns `SF_ERR_NOT_SUPPORTED` for a request that the chip does not have. The PTM1 FIFOs hold 32-bit words, so their buffers and sizes are multiples of four bytes.
+`sf_dma_acquire` returns `SF_ERR_NOT_SUPPORTED` for a request that the chip does not have. The FIFOs of PTM1 and of the audio processor hold 32-bit words, so their buffers and sizes are multiples of four bytes.
 
 The peripheral driver controls its DMA request-enable bits and starts RX before TX for duplex transfers. Keep each lease under a single owner's control. Different leases can operate in parallel.
 

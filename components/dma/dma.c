@@ -57,7 +57,7 @@ sf_err_t sf_dma_init(uint32_t channel_mask)
 
 sf_err_t sf_dma_acquire(sf_dma_request_t request, sf_dma_channel_t *out)
 {
-    if (!out || (unsigned)request > SF_DMA_PTM1_TX3) {
+    if (!out || (unsigned)request > SF_DMA_AUDPRC_RX1) {
         return SF_ERR_INVALID_ARG;
     }
     if (!sf_dma_port_width(request)) {
@@ -113,6 +113,9 @@ sf_err_t sf_dma_release(sf_dma_channel_t channel)
 
 static bool matches_request(sf_dma_request_t request, const void *dst, const void *src)
 {
+    if (request >= SF_DMA_AUDPRC_TX0) {
+        return request < SF_DMA_AUDPRC_RX0 ? !dst && src : dst && !src;
+    }
     if (request >= SF_DMA_PTM1_RX0) {
         return request < SF_DMA_PTM1_TX0 ? dst && !src : !dst && src;
     }

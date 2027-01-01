@@ -116,6 +116,11 @@ configure(
 )
 
 configure(
+    name = "audio_plan",
+    product = "//examples/audio:product.yaml",
+)
+
+configure(
     name = "ezip_plan",
     product = "//examples/ezip:product.yaml",
 )
@@ -326,6 +331,16 @@ configure(
 configure(
     name = "sf32lb52_lcd_plan",
     product = "//tests/sf32lb52_lcd:product.yaml",
+)
+
+configure(
+    name = "audio_codec52_plan",
+    product = "//tests/audio/codec/sf32lb52:product.yaml",
+)
+
+configure(
+    name = "audio_codec57_plan",
+    product = "//tests/audio/codec/sf32lb57:product.yaml",
 )
 
 configure(
