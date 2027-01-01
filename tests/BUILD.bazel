@@ -55,6 +55,7 @@ py_test(
     srcs = ["products_test.py"],
     data = [
         "//:.python-version",
+        "//examples/audio:firmware",
         "//examples/bare:firmware",
         "//examples/cpp:firmware",
         "//examples/direct:firmware",
@@ -420,6 +421,7 @@ test_suite(
         "//tests/analog:analog_test",
         "//tests/atim:atim_test",
         "//tests/audio:audio_test",
+        "//tests/audio/codec:codec_test",
         "//tests/capture:capture_test",
         "//tests/i2c_async:i2c_async_test",
         "//tests/peripherals:peripherals_test",

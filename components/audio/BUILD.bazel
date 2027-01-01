@@ -42,6 +42,20 @@ cc_test(
     deps = [":audio"],
 )
 
+# The speaker output and the microphone input of the chip as endpoints.
+cc_library(
+    name = "codec",
+    srcs = ["codec.c"],
+    hdrs = ["codec.h"],
+    implementation_deps = [
+        "//components/audcodec",
+        "//components/audprc",
+    ],
+    target_compatible_with = TARGET,
+    visibility = ["//visibility:public"],
+    deps = [":audio"],
+)
+
 cc_library(
     name = "port",
     srcs = ["port.c"],

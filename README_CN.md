@@ -19,7 +19,7 @@
   - SF32LB52 和 SF32LB57 的 HCPU 均有四路独立的 **I²C1–4** 总线，支持轮询和可取消的中断传输。**SHT30** 温湿度传感器和 **AW9523** 扩展芯片驱动使用已打开的总线句柄和 7 位地址。每个设备可以沿用总线默认速率，也可以单独指定 100 或 400 kHz。
   - **SPI1–2** 和 **USART1–3** 支持轮询、阻塞 DMA 发送、单次异步和循环传输。两个系列分别使用 DMAC1 和 GPDMA1 的 8 个通道。
   - **GPIO1** 支持输入、推挽输出和边沿中断。[其他 HCPU 外设](docs/peripherals.md) 包括定时器、PWM、输入捕获、[正交编码器](docs/capture.md#quadrature-encoders)、RTC、看门狗、硬件 CRC、芯片 ID 和硬件随机数。
-  - [模拟采样](docs/analog.md)支持 GPADC 和片上温度传感器。[数字音频](docs/audio.md)支持 PDM 和 I²S。[SD 卡驱动](docs/peripherals.md#sd-memory-cards)支持单线和四线扇区读写。
+  - [模拟采样](docs/analog.md)支持 GPADC 和片上温度传感器。[音频](docs/audio.md)中间件通过芯片内置 codec 混合多路播放并共享麦克风，另支持 PDM 和 I²S。[SD 卡驱动](docs/peripherals.md#sd-memory-cards)支持单线和四线扇区读写。
   - **[可编程 I/O](docs/ptm.md)** 使用 SF32LB57 的四个 PTM1 内核，提供 PTM 语言编译器和汇编器，FIFO 可由 DMA 读写。
   - **[压缩图像](docs/ezip.md)** 使用 SF32LB52 和 SF32LB57 的 EZIP 解码器。构建时压缩 PNG 文件，也支持 GIF 和 APNG 动画。解码器把图像或动画的一帧写入内存，期间 CPU 可以休眠。
   - **[Display 与 LVGL](docs/display.md)** 通过统一的像素接口支持 QSPI 异步传输和 DPI 换帧。两个 SF32LB57-LCD 示例均使用双缓冲。屏幕驱动与 LVGL 也可各自独立使用。每个镜像可以为所选的 LVGL 源码[提供自己的 `lv_conf.h`](docs/display.md#configure-lvgl)。
@@ -192,6 +192,7 @@ sdk.py build ../my_gatt
 | [`freertos`](examples/freertos/) | `lab` | FreeRTOS | 两个脉冲实例，以及工程内的 [debug 和 release 预设](examples/freertos/configs/) |
 | [`gate`](examples/gate/) | `lab` | FreeRTOS | 工程本地组件的逻辑输出声明与 C 绑定代码生成 |
 | [`hello`](examples/hello/) | `sf32lb57-lcd`、`sf32lb52-lcd`、`mosaico`、`nano` | FreeRTOS | 通过可选的 [UART 控制台](docs/logging.md#uart-console)输出日志和 `printf`，并使用默认堆 |
+| [`audio`](examples/audio/) | `sf32lb57-lcd`、`sf32lb52-lcd` | FreeRTOS | 通过[音频中间件](docs/audio.md)和芯片内置 codec 混合播放音乐与提示音，并输出麦克风电平 |
 | [`ezip`](examples/ezip/) | `sf32lb57-lcd`、`sf32lb52-lcd`、`mosaico`、`nano` | FreeRTOS | 以阻塞和后台方式解码[压缩图像](docs/ezip.md)及其局部区域，并播放动画 |
 | [`rtx`](examples/rtx/) | `lab` | CMSIS-RTX5 | CMSIS-RTOS2 RTX5 运行时适配 |
 | [`nano`](examples/nano/) | `nano` | bare-metal | SF32LB52 SRAM 应用，控制 `PA41` 输出 |
@@ -245,7 +246,7 @@ sdk.py build ../my_gatt
 | [Peripheral Drivers](docs/drivers.md) | 驱动框架、DMA、I²C、SPI、UART（轮询/异步/循环 DMA）、GPIO、SHT30、AW9523 与 Pulse |
 | [Clocks](docs/clock.md) | 读取时钟、运行时调整 HCLK、让驱动跟随变频以及共享 DLL2 |
 | [Low Power](docs/power.md) | 浅睡眠、唤醒源、时钟保持与板级验证 |
-| [HCPU Peripherals](docs/peripherals.md) | 两系列的外设支持范围、模拟采样、计时、数字音频和 SD 卡 |
+| [HCPU Peripherals](docs/peripherals.md) | 两系列的外设支持范围、模拟采样、计时、音频和 SD 卡 |
 | [EZIP 压缩图像](docs/ezip.md) | PNG 和 GIF 压缩、动画、解码接口、图像格式和硬件限制 |
 | [Display 与 LVGL](docs/display.md) | 显示控制器、屏幕驱动、缓冲区生命周期和 LVGL 示例 |
 | [Logging](docs/logging.md) | 日志级别、按 Tag 过滤、可选的 UART 控制台、自定义输出 Sink、编译期裁剪与支持的 printf 格式说明 |

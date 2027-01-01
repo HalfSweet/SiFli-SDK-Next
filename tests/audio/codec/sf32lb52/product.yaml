@@ -1,0 +1,13 @@
+format: 1
+part: sf32lb52jud6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    peripherals: [audcodec, audprc]
+    components:
+      startup: {}
+      app_entry: {}
+      dma:
+        playback: {channel: dma1_ch1}
+        capture: {channel: dma1_ch2}

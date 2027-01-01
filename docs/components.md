@@ -75,7 +75,8 @@ For [XIP mode](build-and-configuration.md#select-the-boot-mode), `sdk.py build` 
 | [`analog`](../components/analog/) | `:analog` | Internal | SF32LB52 and SF32LB57 HCPU | Serializes access to the shared analog reference and restores power settings after conversion. |
 | [`gpadc`](../components/gpadc/) | `:gpadc` | C API | SF32LB52 and SF32LB57 HCPU | [Single-ended readings and ordered scans](analog.md), including the internal battery monitor. |
 | [`tsen`](../components/tsen/) | `:tsen` | C API | SF32LB52 HCPU | [Die temperature readings](analog.md) in thousandths of a degree Celsius. |
-| [`audio`](../components/audio/) | `:port` | Internal | SF32LB52 and SF32LB57 HCPU | Shared controller ownership, clock and reset for digital audio. |
+| [`audio`](../components/audio/) | `:audio`, `:codec`, `:audio_test` | C API | Portable, `:codec` on SF32LB52 and SF32LB57 HCPU | [Audio middleware](audio.md). Mixes tracks into an output and shares an input between readers, with gains, ducking by priority and blocking queues. `:codec` is the [endpoint](audio.md#codec-endpoint) for the speaker output and microphone input of the chip. |
+| [`audio`](../components/audio/) | `:port` | Internal | SF32LB52 and SF32LB57 HCPU | Shared controller ownership, clock and reset for the audio drivers. |
 | [`audprc`](../components/audprc/) | `:api`, `:audprc` | C API | SF32LB52 and SF32LB57 HCPU | [Audio processor](audio.md#audio-processor-and-codec-drivers). Plays and captures 16-bit mono rings on DMA with a callback per period. |
 | [`audcodec`](../components/audcodec/) | `:api`, `:audcodec` | C API | SF32LB52 and SF32LB57 HCPU | [Analog codec](audio.md#audio-processor-and-codec-drivers). Powers the references, the audio PLL, the output and the microphone, and sets volume and mute. |
 | [`pdm`](../components/pdm/) | `:api`, `:pdm` | C API | SF32LB52 and SF32LB57 HCPU | [PDM microphone](audio.md#pdm-microphone-capture) gain control and finite mono or stereo capture. |
