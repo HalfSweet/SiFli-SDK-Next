@@ -121,6 +121,9 @@ bool sf_dma_port_available(unsigned channel)
 /* A chip whose PTM has only its input FIFOs. */
 unsigned sf_dma_port_width(sf_dma_request_t request)
 {
+    if (request >= SF_DMA_AUDPRC_TX0) {
+        return 4;
+    }
     return request < SF_DMA_PTM1_RX0 ? 1 : request < SF_DMA_PTM1_TX0 ? 4 : 0;
 }
 
@@ -238,7 +241,7 @@ static void test_pool(void)
     CHECK(sf_dma_init(0xff) == SF_ERR_INVALID_STATE);
     CHECK(sf_dma_acquire(SF_DMA_MEMORY, NULL) == SF_ERR_INVALID_ARG);
     CHECK(sf_dma_acquire((sf_dma_request_t)-1, &a) == SF_ERR_INVALID_ARG);
-    CHECK(sf_dma_acquire((sf_dma_request_t)(SF_DMA_PTM1_TX3 + 1), &a) == SF_ERR_INVALID_ARG);
+    CHECK(sf_dma_acquire((sf_dma_request_t)(SF_DMA_AUDPRC_RX1 + 1), &a) == SF_ERR_INVALID_ARG);
     CHECK(sf_dma_acquire(SF_DMA_PTM1_TX0, &a) == SF_ERR_NOT_SUPPORTED);
     CHECK(sf_dma_acquire(SF_DMA_MEMORY, &a) == SF_OK);
     CHECK(sf_dma_acquire(SF_DMA_MEMORY, &b) == SF_OK);
@@ -323,6 +326,20 @@ static void test_peripherals(void)
     CHECK(sf_dma_cancel(rx) == SF_OK);
     CHECK(sf_dma_remaining(rx) == 0);
     CHECK(sf_dma_release(rx) == SF_OK);
+
+    /* The audio processor plays from memory and records to it, in words. */
+    CHECK(sf_dma_acquire(SF_DMA_AUDPRC_TX0, &tx) == SF_OK);
+    CHECK(sf_dma_acquire(SF_DMA_AUDPRC_TX0, &rx) == SF_ERR_BUSY);
+    CHECK(sf_dma_start_rx(tx, words, 4) == SF_ERR_INVALID_STATE);
+    CHECK(sf_dma_start_tx(tx, words, 6) == SF_ERR_INVALID_ARG);
+    CHECK(sf_dma_tx_async(tx, words, 12, true, record, NULL) == SF_ERR_INVALID_ARG);
+    CHECK(sf_dma_acquire(SF_DMA_AUDPRC_RX1, &rx) == SF_OK);
+    CHECK(sf_dma_start_tx(rx, words, 4) == SF_ERR_INVALID_STATE);
+    CHECK(sf_dma_start_rx(rx, words, 8) == SF_OK);
+    CHECK(sf_dma_remaining(rx) == 8);
+    CHECK(sf_dma_cancel(rx) == SF_OK);
+    CHECK(sf_dma_release(rx) == SF_OK);
+    CHECK(sf_dma_release(tx) == SF_OK);
 }
 
 static void test_copy(void)
