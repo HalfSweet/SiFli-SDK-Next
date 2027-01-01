@@ -164,6 +164,7 @@ Pass `bindings = {"dma": dma_bindings}` to `firmware_image` and call `sf_dma_ini
 - **Rings**: `sf_audio_codec_open` takes a ring of two periods for each direction in use. A ring lies in memory that DMA can reach, is aligned to four bytes and holds a multiple of 4 up to 32764 samples. A period of 10 ms at 16 kHz takes a ring of 320 samples. A direction without a ring stays off.
 - **Start**: Open powers the references, the PLL when the rate needs it, the output and the microphone, in about 50 ms. A PLL that does not lock returns `SF_ERR_TIMEOUT`. The output stays muted until `sf_audio_output_open` plays.
 - **Volume**: The sink has the volume of the output stage, from -36 dB to 0 dB in steps of 0.5 dB, and mutes below. `sf_audio_codec_set_mic_gain` takes a digital gain from -60 dB to 30 dB, which starts at 0 dB and follows the fixed gain of the microphone amplifier.
+- **Equalizer**: `sf_audio_codec_set_equalizer` puts a chain of [second-order sections](#equalizer) in front of the output, up to 10 on SF32LB52 and 16 on SF32LB57.
 - **Amplifier**: A speaker amplifier belongs to the board. Turn it on after `sf_audio_output_open` and off before `sf_audio_output_close`.
 - **Late interrupts**: DMA stops a ring whose period interrupt comes more than one period late. The endpoint starts the ring over with silence, which costs up to two periods of sound, and `sf_audio_codec_restarts` counts it. Keep interrupts masked for less than a period.
 - **Sleep**: The chip stays out of [light sleep](power.md) while a stream runs.
@@ -177,12 +178,37 @@ sdk.py build audio
 sdk.py build audio --target sf32lb52-lcd
 ```
 
+### Equalizer
+
+The audio processor filters the samples of the output in hardware before they reach the codec. Each section of the equalizer computes
+
+```text
+y[n] = b0 x[n] + b1 x[n-1] + b2 x[n-2] - a1 y[n-1] - a2 y[n-2]
+```
+
+Design the sections for the rate of the codec. `SF_AUDPRC_EQ_STAGE(b0, b1, b2, a1, a2)` writes one section from the coefficients of the transfer function `(b0 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²)`.
+
+```c
+/* At 16 kHz: 6 dB less around 1 kHz and 6 dB more around 100 Hz. */
+static const uint32_t voice[] = {
+    SF_AUDPRC_EQ_STAGE(0.893867433, -1.454610722, 0.680591867, -1.454610722, 0.574459300),
+    SF_AUDPRC_EQ_STAGE(1.019374046, -1.959555547, 0.941693413, -1.959555547, 0.961067459),
+};
+
+sf_err_t err = sf_audio_codec_set_equalizer(codec, voice, 2);
+```
+
+- **Words**: A section takes `SF_AUDPRC_EQ_WORDS` register words in the order `b0`, `b1`, `-a1`, `b2`, `-a2`. A word is a signed 24-bit number with 21 fractional bits, so a coefficient lies between -4 and 4. A table from the vendor tool SiFli_EQ holds these words and passes as it is.
+- **Use**: Set the equalizer while the output is closed. The endpoint copies the table, and each `sf_audio_output_open` starts both sides of the codec with it from cleared filters. While the output is open, the call returns `SF_ERR_BUSY`.
+- **Off**: The equalizer is bypassed after `sf_audio_codec_open` and after a call with 0 stages.
+- **Errors**: More sections than the chip has or a word beyond 24 bits return `SF_ERR_INVALID_ARG`. `sf_audio_output_open` returns `SF_ERR_TIMEOUT` when the equalizer does not report its cleared filters within 20 ms.
+
 ### Audio processor and codec drivers
 
-The endpoint combines two drivers. Use them directly for another routing. The [LL headers](../components/ll/) `ll_audprc.h` and `ll_audcodec.h` reach the remaining channels, the equalizer and the rate converter.
+The endpoint combines two drivers. Use them directly for another routing. The [LL headers](../components/ll/) `ll_audprc.h` and `ll_audcodec.h` reach the remaining channels and the rate converter.
 
 - [`//components/audcodec`](../components/audcodec/audcodec.h): `sf_audcodec_open(&sf_audcodec, &config, &codec)` takes a rate and the directions. It starts the output muted, then the microphone. Close turns every analog part off before it resets the codec. `sf_audcodec_set_dac_gain`, `sf_audcodec_set_adc_gain` and `sf_audcodec_mute_dac` work while samples flow. The sequences and analog settings follow the vendor HAL for a 3.3 V analog supply.
-- [`//components/audprc`](../components/audprc/audprc.h): `sf_audprc_open(&sf_audprc, rate, &prc)` selects the sample clock. `sf_audprc_start_playback` and `sf_audprc_start_capture` each take a ring and a period callback, lease one DMA channel and run until the matching stop. Playback channel 0 feeds both sides of the codec at 0 dB without the equalizer or the rate converter. Capture channel 0 takes the first converter of the codec. The stop of the last stream empties both paths.
+- [`//components/audprc`](../components/audprc/audprc.h): `sf_audprc_open(&sf_audprc, rate, &prc)` selects the sample clock. `sf_audprc_start_playback` and `sf_audprc_start_capture` each take a ring and a period callback, lease one DMA channel and run until the matching stop. Playback channel 0 feeds both sides of the codec at 0 dB without the rate converter. `sf_audprc_set_equalizer` keeps a copy of the [equalizer sections](#equalizer) for the playback streams that start after it. Capture channel 0 takes the first converter of the codec. The stop of the last stream empties both paths.
 
 The FIFOs of the audio processor hold 32-bit words with two mono samples each, the earlier one in the low half. Their [DMA requests](drivers.md#use-a-lease) are `SF_DMA_AUDPRC_TX0 + n` for playback channel `n` and `SF_DMA_AUDPRC_RX0 + n` for capture channel `n`.
 
@@ -267,6 +293,6 @@ bazel test //components/audio:audio_test //tests/audio:all //tests/audio/codec:a
 
 The [host test](../components/audio/audio_test.c) clocks a sink and a source by hand. It checks the start level, fades, underruns, drain with the delay of the sink, pause, flush, gains, clipping, ducking by priority, channel conversion and two readers with a full queue.
 
-The [codec test](../tests/audio/codec/codec_test.py) runs the firmware of both families in Unicorn with models of the codec, the audio processor and DMA, and delivers the DMA interrupts. It plays and records through the endpoint and compares the samples of every period. It checks the order of the analog start and stop, the tuning and a refused lock of the PLL, a PLL that never locks, the clock selection of each rate family, mute and volume codes and a late period interrupt. The last stop must empty the paths of the audio processor. Close must switch every analog part off before the reset and leave the clocks and the crystal buffer off. Sound level, noise, the lock of the PLL, the microphone bias and the amplifier of a board need hardware.
+The [codec test](../tests/audio/codec/codec_test.py) runs the firmware of both families in Unicorn with models of the codec, the audio processor and DMA, and delivers the DMA interrupts. It plays and records through the endpoint and compares the samples of every period. It checks the order of the analog start and stop, the tuning and a refused lock of the PLL, a PLL that never locks, the clock selection of each rate family, mute and volume codes and a late period interrupt. It checks the steps, the stage count and every coefficient word of the equalizer, an equalizer that does not clear, and the bypass of the streams without one. The last stop must empty the paths of the audio processor. Close must switch every analog part off before the reset and leave the clocks and the crystal buffer off. Sound level, noise, the lock of the PLL, the microphone bias, the frequency response of the equalizer and the amplifier of a board need hardware.
 
 [Unicorn](../tests/audio/audio_test.py) runs the ARM firmware of the PDM and I²S drivers for both families. The model checks divider and filter settings, instance ownership, packing, timeouts, FIFO errors and retry. The SF32LB57-LCD model also checks power sequencing, held-low feedback, partial setup and restoration after I²C failures. Clock accuracy, channel order on the wire and acoustic behavior require a connected peer.

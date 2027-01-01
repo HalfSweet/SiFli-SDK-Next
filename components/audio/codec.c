@@ -134,6 +134,15 @@ const sf_audio_source_t *sf_audio_codec_source(sf_audio_codec_handle_t codec)
     return codec && codec->open && codec->config.capture ? &codec->source : NULL;
 }
 
+sf_err_t sf_audio_codec_set_equalizer(sf_audio_codec_handle_t codec, const uint32_t *words,
+                                      size_t stages)
+{
+    if (!codec || !codec->open || !codec->config.playback) {
+        return SF_ERR_INVALID_STATE;
+    }
+    return sf_audprc_set_equalizer(codec->digital, words, stages);
+}
+
 sf_err_t sf_audio_codec_set_mic_gain(sf_audio_codec_handle_t codec, int16_t gain)
 {
     if (!codec || !codec->open || !codec->config.capture) {

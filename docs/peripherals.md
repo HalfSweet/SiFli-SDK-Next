@@ -21,7 +21,7 @@ The [component catalog](components.md#core-driver-framework-dma--peripherals) li
 | Calendar | RTC | RTC | [Date, time and daily alarm](timekeeping.md#rtc-calendar) |
 | Analog inputs | GPADC IN0–6 and VBAT | GPADC IN0–10 and VBAT | [Single measurements and scans](analog.md) |
 | Die temperature | TSEN | — | [Raw code and temperature](analog.md) |
-| Speaker and microphone | AUDCODEC and AUDPRC | AUDCODEC and AUDPRC | [Mixed playback and shared recording](audio.md) at 8 to 48 kHz, [`audio` example](../examples/audio/) |
+| Speaker and microphone | AUDCODEC and AUDPRC | AUDCODEC and AUDPRC | [Mixed playback and shared recording](audio.md) at 8 to 48 kHz with an [equalizer](audio.md#equalizer) for the speaker, [`audio` example](../examples/audio/) |
 | Digital microphone | PDM1 | PDM1–2 | [Mono and stereo capture](audio.md#pdm-microphone-capture) |
 | I²S | I²S1 RX and TX | I²S1 RX, I²S2 RX and TX | [16-bit stereo PCM](audio.md) |
 | Timer event counter | PTC1 | — | [Four independent counters, 14 timer events](ptc.md) |

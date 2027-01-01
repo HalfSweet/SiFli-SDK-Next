@@ -38,6 +38,21 @@ DAC_STAGES = {22: "vcm", 21: "amp", 0: "offset", 23: "dac"}
 NOT_LOCKED = 1000
 
 
+def section(b0, b1, b2, a1, a2):
+    """The register words of one equalizer section: 21 fractional bits, feedback negated."""
+    values = (b0, b1, -a1, b2, -a2)
+    return [int(value * 2**21 + (0.5 if value >= 0 else -0.5)) & 0xFFFFFF for value in values]
+
+
+# The table of the firmware.
+EQUALIZER = (
+    section(0.893867433, -1.454610722, 0.680591867, -1.454610722, 0.574459300)
+    + section(1.019374046, -1.959555547, 0.941693413, -1.959555547, 0.961067459)
+    + [2092371, 12612199, 4164961, 2072738, 14709203]
+)
+EQ_STEPS = ["clear", "release", "stage", "sides"]
+
+
 class CodecTest(unittest.TestCase):
     def word(self, address):
         return int.from_bytes(self.cpu.mem_read(address, 4), "little")
@@ -61,7 +76,7 @@ class CodecTest(unittest.TestCase):
                 self.powered_down()
             (self.codec if value == GATE_CODEC else self.prc).clear()
             if value == GATE_PRC:
-                self.cleared = 0
+                self.cleared, self.eq_steps = 0, []
             self.resets.append(value)
 
     # ---- Codec ----
@@ -153,7 +168,32 @@ class CodecTest(unittest.TestCase):
         value = self.prc.get(offset, 0)
         if not self.sf57 and offset == self.path + 4:
             value |= (value >> 30) << 28  # Each converter reports its cleared filter.
+        if offset == self.path + 4 and value & self.eq_clear and self.word(self.inject) != 2:
+            value |= self.eq_clear >> 1  # So does the equalizer, unless the test holds it back.
         return value
+
+    def equalize(self, before, value):
+        """The steps of the vendor driver, each with the clock of the idle path not gated."""
+        fields = self.eq_clear | self.eq_stage | 3 << 12
+        changed = (value ^ before) & fields
+        if not changed:
+            return
+        if not (value & fields or before & self.eq_clear):
+            self.eq_steps = []  # Bypassed by the routing.
+            return
+        self.assertEqual(self.prc.get(P_CFG, 0) & (1 << 8), 0)
+        if changed & self.eq_clear:
+            rising = bool(value & self.eq_clear)
+            self.assertEqual(self.eq_steps, EQ_STEPS[: 1 - rising])
+            self.assertEqual(value & fields, self.eq_clear * rising)
+            self.eq_steps = EQ_STEPS[: 2 - rising]
+            self.eq_words = []
+        elif changed & self.eq_stage:
+            self.assertEqual(self.eq_steps, EQ_STEPS[:2])
+            self.eq_steps = EQ_STEPS[:3]
+        else:
+            self.assertEqual((self.eq_steps, value & 3 << 12), (EQ_STEPS[:3], 3 << 12))
+            self.eq_steps = EQ_STEPS[:]
 
     def armed(self, entry):
         rings = [ring for ring in self.rings.values() if ring["device"] == self.prc_base + entry]
@@ -164,11 +204,27 @@ class CodecTest(unittest.TestCase):
         self.clocked(GATE_PRC)
         regs = self.prc
         before = regs.get(offset, 0)
-        if not self.sf57 and offset == self.path + 4:
-            value &= ~(3 << 28)  # Done is a status.
+        if offset == self.path + 4:
+            value &= ~(self.eq_clear >> 1 | (0 if self.sf57 else 3 << 28))  # Done is a status.
         regs[offset] = value
+        if offset == self.path:
+            self.cleared = 0  # Each routing empties the converter once.
         if offset == self.path + 4 and (value ^ before) & (3 << 30 if not self.sf57 else 1 << 27):
             self.cleared += 1
+        if offset == self.path + 4 and before & ~value & self.eq_clear:
+            if self.word(self.inject) == 2:
+                # Given up: nothing else of the equalizer is written.
+                self.put(self.inject, 0)
+                self.eq_steps = []
+                self.timeouts += 1
+                return
+        if offset == self.path + 4:
+            self.equalize(before, value)
+        if offset >= self.path + 0x20:
+            # A coefficient, in order behind the other steps and before the clock is gated again.
+            self.assertEqual((self.eq_steps, regs[P_CFG] & (1 << 8)), (EQ_STEPS, 0))
+            self.assertEqual(offset, self.path + 0x20 + 4 * len(self.eq_words))
+            self.eq_words.append(value)
         if offset == P_CFG and value & ~before & 2:
             # The paths are emptied once nothing runs any more.
             self.assertEqual(value & (1 | 3 << 6), 0)
@@ -187,16 +243,21 @@ class CodecTest(unittest.TestCase):
         self.assertEqual(ring["words"], PERIOD)
         request = self.word(DMA + 0xA8) >> (8 * (ring["channel"] - 1)) & 63
         self.assertEqual(request, 51 if offset == P_TX0 else 53)
-        # The third stream is the one at 44.1 kHz from the PLL.
-        pll = len(self.streams) == 2
+        # The last stream is the one at 44.1 kHz from the PLL.
+        pll = len(self.streams) == 3
         self.assertEqual(regs[P_STB], (1000 if pll else 3000) * 0x10001)
         self.assertEqual(regs[P_CFG] & 0xF0300, 3 << 16 | 1 << 8 | pll << 9)
         if offset == P_TX0:
             self.assertTrue(regs[P_CFG] & (1 << 6))
             # Channel 0 alone on both sides at 0 dB, straight to the codec.
             self.assertEqual(regs[self.path], 0x0A280606)
-            self.assertEqual(regs[self.path + 4], 0xA28)
             self.assertEqual(regs[self.path + 8], 0)
+            if self.streams:
+                self.assertEqual((regs[self.path + 4], self.eq_steps), (0xA28, []))
+            else:
+                # The first stream alone is equalized: three sections on both sides.
+                self.assertEqual(regs[self.path + 4], 0xA28 | 3 << 14 | 3 << 12)
+                self.assertEqual((self.eq_steps, self.eq_words), (EQ_STEPS, EQUALIZER))
             self.assertEqual(self.cleared, 2)
             self.assertTrue(self.codec[C_DAC_CH0] & 2)
             silence = bytes(4 * PERIOD)
@@ -292,6 +353,9 @@ class CodecTest(unittest.TestCase):
         self.sf57, self.unlocked = sf57, unlocked
         self.prc_base = 0x50087000 if sf57 else 0x50005000
         self.path = 0x60 if sf57 else 0x50
+        # The equalizer has 16 sections on SF32LB57 and 10 on SF32LB52.
+        self.eq_clear, self.eq_stage = (1 << 20, 31 << 14) if sf57 else (1 << 19, 15 << 14)
+        self.eq_steps, self.eq_words, self.timeouts = [], [], 0
         self.hxt = PMUC + (0x6C if sf57 else 0x68)
         self.ana, self.adc1, self.dac1 = (0xB0, 0xB4, 0xD4) if sf57 else (0xAC, 0xB0, 0xC0)
         product = f"tests/audio/codec/sf32lb{57 if sf57 else 52}"
@@ -341,6 +405,7 @@ class CodecTest(unittest.TestCase):
         self.assertEqual(self.word(ENR1) & 1, 1)
         self.assertEqual(self.word(self.hxt), 0x55 << 16)
         self.assertEqual((self.rings, self.enabled, self.word(DMA)), ({}, 0, 0))
+        self.most = self.word(symbols["codec_stages"])
         return self.word(symbols["sf_exit_status"])
 
     def test_duplex_and_pll(self):
@@ -366,11 +431,15 @@ class CodecTest(unittest.TestCase):
         power_down = ["-dac", "-vcm", "-amp", "-offset"]
         self.assertEqual(self.stages, (power_up + power_down) * 2)
         # Unmuted at 0 dB, -12.5 dB, muted, a request above 0 dB, muted to stop. Then 44.1 kHz.
-        self.assertEqual(self.volumes, [(6, 0), (3, 11), None, (6, 0), None, (6, 0), None])
+        # The same for the output without the equalizer.
+        self.assertEqual(
+            self.volumes, [(6, 0), (3, 11), None, (6, 0)] + [None, (6, 0)] * 2 + [None]
+        )
         self.assertEqual(self.mic, [(11, 0)])  # 6 dB
-        self.assertEqual(self.streams, ["playback", "capture", "playback"])
+        self.assertEqual(self.streams, ["playback", "capture", "playback", "playback"])
         # The late interrupt starts playback over once.
-        self.assertEqual(self.arms, [P_TX0_ENTRY, P_RX0_ENTRY, P_TX0_ENTRY, P_TX0_ENTRY])
+        self.assertEqual(self.arms, [P_TX0_ENTRY, P_RX0_ENTRY] + [P_TX0_ENTRY] * 3)
+        self.assertEqual((self.most, self.timeouts), (16 if sf57 else 10, 1))
         self.assertEqual(self.resets.count(GATE_CODEC), 4)
         self.assertEqual(self.resets.count(GATE_PRC), 4)
         self.assertEqual(self.emptied, 2)
@@ -399,7 +468,7 @@ class CodecTest(unittest.TestCase):
             with self.subTest(sf57=sf57):
                 self.assertEqual(self.boot(sf57, unlocked=True), NOT_LOCKED)
                 self.assertEqual(self.locks, 8)
-                self.assertEqual(self.streams, ["playback", "capture"])
+                self.assertEqual(self.streams, ["playback", "capture", "playback"])
                 self.assertEqual(self.emptied, 1)
                 self.assertEqual(len(self.dac), 1)
 

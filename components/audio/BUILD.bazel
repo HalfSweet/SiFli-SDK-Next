@@ -53,7 +53,10 @@ cc_library(
     ],
     target_compatible_with = TARGET,
     visibility = ["//visibility:public"],
-    deps = [":audio"],
+    deps = [
+        ":audio",
+        "//components/audprc:api",
+    ],
 )
 
 cc_library(

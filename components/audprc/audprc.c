@@ -2,9 +2,21 @@
 #include "components/audio/port.h"
 #include "components/clock/clock.h"
 #include "components/dma/dma.h"
+#include "components/runtime/time.h"
 #include "ll_audprc.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
+
+/* The coefficient registers of the equalizer end the register block. */
+enum {
+    EQ_STAGES = (offsetof(AUDPRC_TypeDef, RESERVED_IN) - offsetof(AUDPRC_TypeDef, DAC_EQ_CFG0)) /
+        (SF_AUDPRC_EQ_WORDS * sizeof(uint32_t)),
+    EQ_BOTH_SIDES = 3,
+    EQ_CLEAR_MS = 20,
+};
+_Static_assert(EQ_STAGES <= AUDPRC_DAC_PATH_CFG1_EQ_STAGE >> AUDPRC_DAC_PATH_CFG1_EQ_STAGE_Pos,
+               "the stage count must fit its field");
 
 typedef struct {
     sf_audprc_stream_t stream;
@@ -21,6 +33,8 @@ struct sf_audprc_controller {
 struct sf_audprc {
     sf_audio_port_t port;
     direction_t playback, capture;
+    uint32_t equalizer[EQ_STAGES * SF_AUDPRC_EQ_WORDS];
+    size_t stages;
 };
 
 static struct sf_audprc state = {.capture.capture = true};
@@ -84,12 +98,13 @@ sf_err_t sf_audprc_open(const sf_audprc_controller_t *controller, uint32_t sampl
     ll_audprc_set_adc_stb_div(regs, divider);
     prc->playback.running = prc->capture.running = false;
     prc->playback.restarts = prc->capture.restarts = 0;
+    prc->stages = 0;
     *out = prc;
     return SF_OK;
 }
 
-/* Channel 0 alone feeds both sides of the codec at 0 dB. No equalizer and no
- * rate conversion. */
+/* Channel 0 alone feeds both sides of the codec at 0 dB. The equalizer is
+ * bypassed, and there is no rate conversion. */
 static void route_playback(AUDPRC_TypeDef *regs)
 {
     ll_audprc_dac_set_path_cfg0(regs, UNITY << AUDPRC_DAC_PATH_CFG0_ROUGH_VOL_L_Pos |
@@ -118,6 +133,35 @@ static void route_playback(AUDPRC_TypeDef *regs)
 #endif
     ll_audprc_dac_set_path_cfg1(regs, mux);
     ll_audprc_dac_set_src_sinc(regs, 0, 0);
+}
+
+/* Follows the routing, in the steps of the vendor driver: the filters are
+ * cleared and the coefficients written while the clock of the idle path is not
+ * gated. */
+static sf_err_t equalize(const struct sf_audprc *prc, AUDPRC_TypeDef *regs)
+{
+    if (!prc->stages) {
+        return SF_OK;
+    }
+    ll_audprc_auto_gate_disable(regs);
+    ll_audprc_dac_eq_clear(regs);
+    /* The vendor driver waits for this flag without a limit. */
+    uint32_t left = EQ_CLEAR_MS;
+    while (!ll_audprc_dac_is_eq_clear_done(regs) && left) {
+        sf_sleep_ms(1);
+        --left;
+    }
+    bool cleared = ll_audprc_dac_is_eq_clear_done(regs);
+    ll_audprc_dac_eq_clear_release(regs);
+    if (cleared) {
+        ll_audprc_dac_set_eq_stage(regs, prc->stages);
+        ll_audprc_dac_set_eq_ch_en(regs, EQ_BOTH_SIDES);
+        for (size_t i = 0; i < prc->stages * SF_AUDPRC_EQ_WORDS; ++i) {
+            ll_audprc_dac_set_eq_coef(regs, i, prc->equalizer[i]);
+        }
+    }
+    ll_audprc_auto_gate_enable(regs);
+    return cleared ? SF_OK : SF_ERR_TIMEOUT;
 }
 
 /* 16-bit mono. A masked channel holds its DMA request back. */
@@ -180,11 +224,14 @@ static sf_err_t start(sf_audprc_handle_t prc, direction_t *dir, const sf_audprc_
         } else {
             memset(stream->ring, 0, stream->samples * sizeof(int16_t));
             route_playback(regs);
+            err = equalize(prc, regs);
         }
-        /* Hold the request back until DMA is armed. */
-        configure(regs, dir->capture, true);
-        enable_path(regs, dir->capture, true);
-        err = arm(dir);
+        if (err == SF_OK) {
+            /* Hold the request back until DMA is armed. */
+            configure(regs, dir->capture, true);
+            enable_path(regs, dir->capture, true);
+            err = arm(dir);
+        }
         if (err == SF_OK) {
             configure(regs, dir->capture, false);
             enable_channel(regs, dir->capture, true);
@@ -247,6 +294,33 @@ sf_err_t sf_audprc_stop_playback(sf_audprc_handle_t prc)
 sf_err_t sf_audprc_stop_capture(sf_audprc_handle_t prc)
 {
     return stop(prc, prc ? &prc->capture : NULL);
+}
+
+sf_err_t sf_audprc_set_equalizer(sf_audprc_handle_t prc, const uint32_t *words, size_t stages)
+{
+    if (!prc || stages > EQ_STAGES || (stages && !words)) {
+        return SF_ERR_INVALID_ARG;
+    }
+    size_t count = stages * SF_AUDPRC_EQ_WORDS;
+    for (size_t i = 0; i < count; ++i) {
+        if (words[i] > AUDPRC_DAC_EQ_CFG0_COEF) {
+            return SF_ERR_INVALID_ARG;
+        }
+    }
+    sf_err_t err = sf_audio_lock(&prc->port);
+    if (err != SF_OK) {
+        return err;
+    }
+    if (prc->playback.running) {
+        err = SF_ERR_BUSY;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            prc->equalizer[i] = words[i];
+        }
+        prc->stages = stages;
+    }
+    sf_audio_unlock(&prc->port);
+    return err;
 }
 
 uint32_t sf_audprc_restarts(sf_audprc_handle_t prc)

@@ -10,11 +10,26 @@
             return __LINE__;                                                                       \
     } while (0)
 
-enum { PERIOD = 16, NOT_LOCKED = 1000 };
+enum { PERIOD = 16, NOT_LOCKED = 1000, MOST = 16 /* Equalizer sections of any chip. */ };
 
-/* The model reads this and answers a 1 with one late period interrupt. */
+/* The model reads this. It answers a 1 with one late period interrupt and a 2
+ * with an equalizer that does not report its cleared filters once. */
 volatile uint32_t codec_injection;
+/* For the model: the most equalizer sections that the chip takes. */
+volatile uint32_t codec_stages;
 extern const uint32_t app_dma_channels;
+
+/* At 16 kHz a cut at 1 kHz and a boost at 100 Hz, then a section in the words of
+ * the vendor tool. */
+static uint32_t bands[(MOST + 1) * SF_AUDPRC_EQ_WORDS] = {
+    SF_AUDPRC_EQ_STAGE(0.893867433, -1.454610722, 0.680591867, -1.454610722, 0.574459300),
+    SF_AUDPRC_EQ_STAGE(1.019374046, -1.959555547, 0.941693413, -1.959555547, 0.961067459),
+    2092371,
+    12612199,
+    4164961,
+    2072738,
+    14709203,
+};
 
 static _Alignas(4) int16_t playback[2 * PERIOD], capture[2 * PERIOD];
 static int16_t queued[64], recorded[64], tone[80], heard[48];
@@ -22,6 +37,24 @@ static sf_audio_output_t output;
 static sf_audio_input_t input;
 static sf_audio_track_t track;
 static sf_audio_reader_t reader;
+
+static int equalize(sf_audio_codec_handle_t codec)
+{
+    CHECK(sf_audio_codec_set_equalizer(codec, NULL, 1) == SF_ERR_INVALID_ARG);
+    CHECK(sf_audio_codec_set_equalizer(codec, bands, MOST + 1) == SF_ERR_INVALID_ARG);
+    uint32_t most = MOST;
+    while (most && sf_audio_codec_set_equalizer(codec, bands, most) != SF_OK) {
+        --most;
+    }
+    codec_stages = most;
+    bands[14] = 1u << 24;
+    CHECK(sf_audio_codec_set_equalizer(codec, bands, 3) == SF_ERR_INVALID_ARG);
+    bands[14] = 14709203;
+    CHECK(sf_audio_codec_set_equalizer(codec, bands, 3) == SF_OK);
+    /* The driver keeps its own copy. */
+    bands[0] = 0;
+    return 0;
+}
 
 static int duplex(void)
 {
@@ -36,6 +69,10 @@ static int duplex(void)
     config.capture_samples = 2 * PERIOD;
     CHECK(sf_audio_codec_open(&config, &codec) == SF_OK);
     CHECK(sf_audio_codec_open(&config, &codec) == SF_ERR_BUSY);
+    int failed = equalize(codec);
+    if (failed) {
+        return failed;
+    }
 
     const sf_audio_format_t mono = {16000, 1}, stereo = {16000, 2}, slow = {8000, 1};
     const sf_audio_sink_t *sink = sf_audio_codec_sink(codec);
@@ -43,7 +80,11 @@ static int duplex(void)
     CHECK(sink && source);
     CHECK(sf_audio_output_open(&output, sink, &stereo) == SF_ERR_NOT_SUPPORTED);
     CHECK(sf_audio_output_open(&output, sink, &slow) == SF_ERR_NOT_SUPPORTED);
+    /* The output stays closed when the equalizer does not start. */
+    codec_injection = 2;
+    CHECK(sf_audio_output_open(&output, sink, &mono) == SF_ERR_TIMEOUT);
     CHECK(sf_audio_output_open(&output, sink, &mono) == SF_OK);
+    CHECK(sf_audio_codec_set_equalizer(codec, bands, 1) == SF_ERR_BUSY);
     CHECK(sf_audio_input_open(&input, source, &slow) == SF_ERR_NOT_SUPPORTED);
     CHECK(sf_audio_input_open(&input, source, &mono) == SF_OK);
 
@@ -88,6 +129,10 @@ static int duplex(void)
     CHECK(sf_audio_codec_close(codec) == SF_ERR_BUSY);
     CHECK(sf_audio_output_close(&output) == SF_ERR_BUSY);
     CHECK(sf_audio_track_close(&track) == SF_OK);
+    CHECK(sf_audio_output_close(&output) == SF_OK);
+    /* Once more without the equalizer, while the microphone keeps running. */
+    CHECK(sf_audio_codec_set_equalizer(codec, NULL, 0) == SF_OK);
+    CHECK(sf_audio_output_open(&output, sink, &mono) == SF_OK);
     CHECK(sf_audio_output_close(&output) == SF_OK);
     CHECK(sf_audio_codec_close(codec) == SF_ERR_BUSY);
     CHECK(sf_audio_reader_close(&reader) == SF_OK);

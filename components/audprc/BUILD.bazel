@@ -2,7 +2,10 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
 cc_library(
     name = "api",
-    hdrs = ["audprc.h"],
+    hdrs = [
+        "audprc.h",
+        "equalizer.h",
+    ],
     visibility = ["//visibility:public"],
     deps = ["//components/driver"],
 )
@@ -15,6 +18,7 @@ cc_library(
         "//components/clock",
         "//components/dma",
         "//components/ll",
+        "//components/runtime:time",
     ],
     target_compatible_with = select({
         "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
