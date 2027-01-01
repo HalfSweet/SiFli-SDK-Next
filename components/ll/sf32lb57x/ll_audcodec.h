@@ -303,6 +303,36 @@ static inline void ll_audcodec_adc_set_channel_config(AUDCODEC_TypeDef *codec, u
 }
 
 /**
+ * @brief Set the ADC channel rough and fine volume (ADC_CHx_CFG.ROUGH_VOL / FINE_VOL).
+ * @param[in] codec AUDCODEC instance pointer.
+ * @param[in] ch    Channel index (0 or 1).
+ * @param[in] rough Rough volume (4 bits, 6 dB steps).
+ * @param[in] fine  Fine volume (4 bits, 0.5 dB steps).
+ */
+static inline void ll_audcodec_adc_set_channel_volume(AUDCODEC_TypeDef *codec, uint32_t ch,
+        uint32_t rough, uint32_t fine)
+{
+    if (ch == 0U)
+    {
+        MODIFY_REG(codec->ADC_CH0_CFG,
+                   AUDCODEC_ADC_CH0_CFG_ROUGH_VOL | AUDCODEC_ADC_CH0_CFG_FINE_VOL,
+                   MAKE_REG_VAL(rough, AUDCODEC_ADC_CH0_CFG_ROUGH_VOL_Msk,
+                                AUDCODEC_ADC_CH0_CFG_ROUGH_VOL_Pos) |
+                   MAKE_REG_VAL(fine, AUDCODEC_ADC_CH0_CFG_FINE_VOL_Msk,
+                                AUDCODEC_ADC_CH0_CFG_FINE_VOL_Pos));
+    }
+    else if (ch == 1U)
+    {
+        MODIFY_REG(codec->ADC_CH1_CFG,
+                   AUDCODEC_ADC_CH1_CFG_ROUGH_VOL | AUDCODEC_ADC_CH1_CFG_FINE_VOL,
+                   MAKE_REG_VAL(rough, AUDCODEC_ADC_CH1_CFG_ROUGH_VOL_Msk,
+                                AUDCODEC_ADC_CH1_CFG_ROUGH_VOL_Pos) |
+                   MAKE_REG_VAL(fine, AUDCODEC_ADC_CH1_CFG_FINE_VOL_Msk,
+                                AUDCODEC_ADC_CH1_CFG_FINE_VOL_Pos));
+    }
+}
+
+/**
  * @brief Enable/disable the ADC channel DMA (ADC_CHx_CFG.DMA_EN).
  * @param[in] codec AUDCODEC instance pointer.
  * @param[in] ch    Channel index, 0 or 1.
@@ -1370,11 +1400,11 @@ static inline void ll_audcodec_adc_set_micbias_enable(AUDCODEC_TypeDef *codec, u
 }
 
 /**
- * @brief Set ADC_ANA_CFG.PSW_EN.
+ * @brief Set or clear ADC_ANA_CFG.PSW_EN.
  * @param[in] codec AUDCODEC instance pointer.
- * @param[in] en    1 = set the bit, 0 = clear it.
+ * @param[in] en    Non-zero to enable, zero to disable.
  */
-static inline void ll_audcodec_adc_set_micbias_chop_enable(AUDCODEC_TypeDef *codec, uint32_t en)
+static inline void ll_audcodec_adc_set_psw_enable(AUDCODEC_TypeDef *codec, uint32_t en)
 {
     MODIFY_REG(codec->ADC_ANA_CFG, AUDCODEC_ADC_ANA_CFG_PSW_EN, en ? AUDCODEC_ADC_ANA_CFG_PSW_EN : 0UL);
 }

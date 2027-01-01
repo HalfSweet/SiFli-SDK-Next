@@ -499,6 +499,26 @@ static inline uint32_t ll_audprc_tx_out_read_entry(AUDPRC_TypeDef *AUDPRCx, uint
  *============================================================================*/
 
 /**
+ * @brief Write the whole DAC path routing and volume register (DAC_PATH_CFG0).
+ * @param[in] AUDPRCx AUDPRC instance pointer.
+ * @param[in] conf    Register value built from AUDPRC_DAC_PATH_CFG0_* fields.
+ */
+static inline void ll_audprc_dac_set_path_cfg0(AUDPRC_TypeDef *AUDPRCx, uint32_t conf)
+{
+    WRITE_REG(AUDPRCx->DAC_PATH_CFG0, conf);
+}
+
+/**
+ * @brief Write the whole DAC path SRC, EQ and output mux register (DAC_PATH_CFG1).
+ * @param[in] AUDPRCx AUDPRC instance pointer.
+ * @param[in] conf    Register value built from AUDPRC_DAC_PATH_CFG1_* fields.
+ */
+static inline void ll_audprc_dac_set_path_cfg1(AUDPRC_TypeDef *AUDPRCx, uint32_t conf)
+{
+    WRITE_REG(AUDPRCx->DAC_PATH_CFG1, conf);
+}
+
+/**
  * @brief Select the DAC path destination (DAC_PATH_CFG0.DST_SEL).
  * @param[in] AUDPRCx AUDPRC instance pointer.
  * @param[in] sel     Destination select (2 bits): 0 = codec, 1 = external,
@@ -865,6 +885,16 @@ static inline void ll_audprc_dac_set_mux_mode(AUDPRC_TypeDef *AUDPRCx, uint32_t 
 {
     MODIFY_REG(AUDPRCx->DAC_PATH_CFG3, AUDPRC_DAC_PATH_CFG3_MUX_MODE,
                en ? AUDPRC_DAC_PATH_CFG3_MUX_MODE : 0UL);
+}
+
+/**
+ * @brief Write the whole ADC path register (ADC_PATH_CFG0).
+ * @param[in] AUDPRCx AUDPRC instance pointer.
+ * @param[in] conf    Register value built from AUDPRC_ADC_PATH_CFG0_* fields.
+ */
+static inline void ll_audprc_adc_set_path_cfg0(AUDPRC_TypeDef *AUDPRCx, uint32_t conf)
+{
+    WRITE_REG(AUDPRCx->ADC_PATH_CFG0, conf);
 }
 
 /**
