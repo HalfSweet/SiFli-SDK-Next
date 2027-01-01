@@ -76,6 +76,7 @@ For [XIP mode](build-and-configuration.md#select-the-boot-mode), `sdk.py build` 
 | [`gpadc`](../components/gpadc/) | `:gpadc` | C API | SF32LB52 and SF32LB57 HCPU | [Single-ended readings and ordered scans](analog.md), including the internal battery monitor. |
 | [`tsen`](../components/tsen/) | `:tsen` | C API | SF32LB52 HCPU | [Die temperature readings](analog.md) in thousandths of a degree Celsius. |
 | [`audio`](../components/audio/) | `:port` | Internal | SF32LB52 and SF32LB57 HCPU | Shared controller ownership, clock and reset for digital audio. |
+| [`audcodec`](../components/audcodec/) | `:api`, `:audcodec` | C API | SF32LB52 and SF32LB57 HCPU | [Analog codec](audio.md#audio-processor-and-codec-drivers). Powers the references, the audio PLL, the output and the microphone, and sets volume and mute. |
 | [`pdm`](../components/pdm/) | `:api`, `:pdm` | C API | SF32LB52 and SF32LB57 HCPU | [PDM microphone](audio.md#pdm-microphone-capture) gain control and finite mono or stereo capture. |
 | [`i2s`](../components/i2s/) | `:api`, `:i2s` | C API | SF32LB52 and SF32LB57 HCPU | [16-bit stereo I²S](audio.md) capture and playback on supported instances. |
 | [`sdcard`](../components/sdcard/) | `:sdcard` | C API | SF32LB52 and SF32LB57 HCPU | [Native SD memory](peripherals.md#sd-memory-cards) identification and 512-byte sector reads and writes on a one-bit or four-bit bus. |
