@@ -1,5 +1,6 @@
 """Play and record through the codec endpoint of both chips with modeled registers and DMA."""
 
+import math
 import os
 import struct
 import unittest
@@ -41,7 +42,7 @@ NOT_LOCKED = 1000
 def section(b0, b1, b2, a1, a2):
     """The register words of one equalizer section: 21 fractional bits, feedback negated."""
     values = (b0, b1, -a1, b2, -a2)
-    return [int(value * 2**21 + (0.5 if value >= 0 else -0.5)) & 0xFFFFFF for value in values]
+    return [math.floor(value * 2**21 + 0.5) & 0xFFFFFF for value in values]
 
 
 # The table of the firmware.
@@ -50,6 +51,11 @@ EQUALIZER = (
     + section(1.019374046, -1.959555547, 0.941693413, -1.959555547, 0.961067459)
     + [2092371, 12612199, 4164961, 2072738, 14709203]
 )
+# What the design and export routines of SiFli_EQ 1.1.6 give for the first two sections as
+# "Band EQ" at 16 kHz: 1 kHz, -6 dB, Q 1 and 100 Hz, 6 dB, Q 0.7. Taken from the tool by
+# running those routines in an emulator.
+SIFLI_EQ = [0x1C9A90, 0xD173D4, 0x2E8C2C, 0x15C769, 0xED9E08]
+SIFLI_EQ += [0x209EB6, 0xC14B52, 0x3EB4AE, 0x1E225A, 0xE13EEF]
 EQ_STEPS = ["clear", "release", "stage", "sides"]
 
 
@@ -407,6 +413,9 @@ class CodecTest(unittest.TestCase):
         self.assertEqual((self.rings, self.enabled, self.word(DMA)), ({}, 0, 0))
         self.most = self.word(symbols["codec_stages"])
         return self.word(symbols["sf_exit_status"])
+
+    def test_words_of_the_vendor_tool(self):
+        self.assertEqual(EQUALIZER[:10], SIFLI_EQ)
 
     def test_duplex_and_pll(self):
         for sf57 in (False, True):

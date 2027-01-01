@@ -19,8 +19,8 @@ volatile uint32_t codec_injection;
 volatile uint32_t codec_stages;
 extern const uint32_t app_dma_channels;
 
-/* At 16 kHz a cut at 1 kHz and a boost at 100 Hz, then a section in the words of
- * the vendor tool. */
+/* At 16 kHz a cut of 6 dB at 1 kHz with Q 1 and a boost of 6 dB at 100 Hz with
+ * Q 0.7, then a section in the words of the vendor tool. */
 static uint32_t bands[(MOST + 1) * SF_AUDPRC_EQ_WORDS] = {
     SF_AUDPRC_EQ_STAGE(0.893867433, -1.454610722, 0.680591867, -1.454610722, 0.574459300),
     SF_AUDPRC_EQ_STAGE(1.019374046, -1.959555547, 0.941693413, -1.959555547, 0.961067459),
@@ -40,6 +40,14 @@ static sf_audio_reader_t reader;
 
 static int equalize(sf_audio_codec_handle_t codec)
 {
+    /* Words as the vendor tool makes them: half a step rounds up, and the ends
+     * of the range hold. */
+    CHECK(SF_AUDPRC_EQ_WORD(1) == 0x200000 && SF_AUDPRC_EQ_WORD(-1.0) == 0xE00000);
+    CHECK(SF_AUDPRC_EQ_WORD(1.5 / 2097152) == 2 && SF_AUDPRC_EQ_WORD(-1.5 / 2097152) == 0xFFFFFF);
+    CHECK(SF_AUDPRC_EQ_WORD(-0.5 / 2097152) == 0 && SF_AUDPRC_EQ_WORD(-0.51 / 2097152) == 0xFFFFFF);
+    CHECK(SF_AUDPRC_EQ_WORD(4.0) == 0x7FFFFF && SF_AUDPRC_EQ_WORD(3.9999999) == 0x7FFFFF);
+    CHECK(SF_AUDPRC_EQ_WORD(3.9999995) == 0x7FFFFF && SF_AUDPRC_EQ_WORD(7) == 0x7FFFFF);
+    CHECK(SF_AUDPRC_EQ_WORD(-4.0) == 0x800000 && SF_AUDPRC_EQ_WORD(-5.5) == 0x800000);
     CHECK(sf_audio_codec_set_equalizer(codec, NULL, 1) == SF_ERR_INVALID_ARG);
     CHECK(sf_audio_codec_set_equalizer(codec, bands, MOST + 1) == SF_ERR_INVALID_ARG);
     uint32_t most = MOST;
