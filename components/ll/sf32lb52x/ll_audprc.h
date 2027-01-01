@@ -737,7 +737,7 @@ static inline uint32_t ll_audprc_dac_is_eq_clear_done(AUDPRC_TypeDef *AUDPRCx)
 /**
  * @brief Set the EQ stage count (DAC_PATH_CFG1.EQ_STAGE).
  * @param[in] AUDPRCx AUDPRC instance pointer.
- * @param[in] stage   EQ stage count (5 bits, max 16).
+ * @param[in] stage   EQ stage count (4 bits, max 10).
  */
 static inline void ll_audprc_dac_set_eq_stage(AUDPRC_TypeDef *AUDPRCx, uint32_t stage)
 {
