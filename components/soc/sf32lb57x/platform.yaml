@@ -73,6 +73,7 @@ bindings:
   pdm1: {kind: peripheral, id: PDM1, cores: [hcpu], value: 1, symbol: sf_pdm1}
   i2s2: {kind: peripheral, id: I2S2, cores: [hcpu], value: 2, symbol: sf_i2s2}
   pdm2: {kind: peripheral, id: PDM2, cores: [hcpu], value: 2, symbol: sf_pdm2}
+  audprc: {kind: peripheral, id: AUDPRC, cores: [hcpu], value: 1, symbol: sf_audprc}
   audcodec: {kind: peripheral, id: AUDCODEC, cores: [hcpu], value: 1, symbol: sf_audcodec}
   lcdc1: {kind: peripheral, id: LCDC1, cores: [hcpu], value: 1, symbol: sf_lcdc1}
   dma1_ch1: {kind: dma, id: dma1.ch1, cores: [hcpu], value: 1}

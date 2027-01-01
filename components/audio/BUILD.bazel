@@ -52,6 +52,7 @@ cc_library(
     target_compatible_with = TARGET,
     visibility = [
         "//components/audcodec:__pkg__",
+        "//components/audprc:__pkg__",
         "//components/i2s:__pkg__",
         "//components/pdm:__pkg__",
     ],
