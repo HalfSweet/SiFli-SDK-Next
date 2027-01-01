@@ -415,6 +415,7 @@ py_test(
 test_suite(
     name = "peripherals",
     tests = [
+        "//components/audio:audio_test",
         "//components/rtc:calendar_test",
         "//tests/analog:analog_test",
         "//tests/atim:atim_test",
