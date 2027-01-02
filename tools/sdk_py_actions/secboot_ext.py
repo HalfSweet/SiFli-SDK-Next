@@ -92,6 +92,33 @@ def register(registry: CommandRegistry) -> None:
         arguments=[input_arg],
         options=[key_option, extract_option, AS_JSON],
     )
+    registry.command(
+        "secboot/boot-ram",
+        boot_ram,
+        help="Upload a CMAC-signed DFU image to SF32LB57x SRAM over Boot ROM USB DFU and run it.",
+        arguments=[input_arg],
+        options=[
+            {
+                "names": ["--port"],
+                "metavar": "DEVICE",
+                "default": None,
+                "help": "SF32LB57x Boot ROM USB CDC port (auto-detected when omitted).",
+            },
+            {
+                "names": ["--load-addr"],
+                "default": "0x20010000",
+                "show_default": True,
+                "help": "SRAM load address passed to DFU_CONFIG_BOOT_PATCH_ADDR (hex or decimal).",
+            },
+            key_option,
+            {
+                "names": ["--no-verify"],
+                "is_flag": True,
+                "help": "Skip local CMAC verification before uploading to the Boot ROM.",
+            },
+            AS_JSON,
+        ],
+    )
 
 
 def _key_label(key_path: Path | None) -> str:
@@ -263,4 +290,51 @@ def verify_append(
         extra = f", extracted={extract}" if extract is not None else ""
         click.echo(
             f"Verified {input_file}: payload {len(payload)} bytes, cmac={tag.hex()}{extra}"
+        )
+
+
+def boot_ram(
+    sdk_ctx,
+    input_file: Path,
+    port: str | None,
+    load_addr: str,
+    key: Path | None,
+    no_verify: bool,
+    as_json: bool,
+) -> None:
+    from components.secboot.format import SecbootError, load_root_key
+    from tools.usb_dfu57 import DfuError, resolve_usb_port, upload_dfu_ram_patch
+
+    try:
+        address = int(load_addr, 0)
+    except ValueError:
+        raise click.BadParameter(f"invalid address {load_addr!r}", param_hint="--load-addr") from None
+
+    try:
+        root_key = None if no_verify else load_root_key(key)
+        signed = input_file.read_bytes()
+        resolved_port = resolve_usb_port(port)
+        packets = upload_dfu_ram_patch(
+            resolved_port,
+            signed,
+            load_addr=address,
+            root_key=root_key,
+        )
+    except (DfuError, SecbootError, OSError) as exc:
+        raise FatalError(f"{input_file}: {exc}") from None
+
+    report = {
+        "input": str(input_file),
+        "port": resolved_port,
+        "load_addr": hex(address),
+        "packets": packets,
+        "signed_size": len(signed),
+        "verified": not no_verify,
+    }
+    if as_json:
+        click.echo(json.dumps(report, indent=2))
+    else:
+        click.echo(
+            f"Uploaded {input_file} ({len(signed)} bytes, {packets} body packets) "
+            f"to {resolved_port} at {address:#010x}"
         )

@@ -14,10 +14,19 @@ from elftools.common.exceptions import ELFError
 from components.ftab.generate import generate_ftab_binary
 from components.nor.layout import CONTROLLERS
 from components.nor.manifest import blank_records, describe
+from components.secboot.format import load_root_key, sign_dfu_cmac, verify_dfu_cmac
 
-from .config import ConfigError, Resolver
+from .bazel import bazel, output_dir
+from .config import ROOT, ConfigError, Resolver
 from .pack import digest, load_image
 from .serial57 import VTOR, LinkError, connect
+from .stub_client import STUB_SECTOR, StubClient, StubError
+from .usb_dfu57 import (
+    DEFAULT_PATCH_ADDR,
+    resolve_usb_port,
+    upload_dfu_ram_patch,
+    wait_for_stub_port,
+)
 
 
 def flashable(plan) -> bool:
@@ -118,6 +127,202 @@ def check_target(port: str, series: str, base: int | None, app_address: int | No
         raise ConfigError("unexpected current boot vector, program the full image set first")
 
 
+def build_usb_stub(
+    *,
+    stub: Path | None = None,
+    root_key: Path | None = None,
+    toolchain: str = "gcc",
+) -> bytes:
+    """Return a verified CMAC-signed SF32LB57x USB flash stub binary."""
+    key = load_root_key(root_key)
+    if stub is not None:
+        signed = stub.read_bytes()
+        verify_dfu_cmac(signed, key)
+        return signed
+
+    if root_key is None:
+        bazel(
+            "build",
+            "//components/flash_stub/sf32lb57_usb:app_sign",
+            "--compilation_mode=opt",
+            cwd=ROOT,
+            toolchain=toolchain,
+        )
+        signed = (
+            output_dir(ROOT, build_type="release")
+            / "components/flash_stub/sf32lb57_usb/app_sign.bin"
+        ).read_bytes()
+        verify_dfu_cmac(signed, key)
+        return signed
+
+    bazel(
+        "build",
+        "//components/flash_stub/sf32lb57_usb:firmware",
+        "--compilation_mode=opt",
+        cwd=ROOT,
+        toolchain=toolchain,
+    )
+    raw = (
+        output_dir(ROOT, build_type="release") / "components/flash_stub/sf32lb57_usb/app.bin"
+    ).read_bytes()
+    return sign_dfu_cmac(raw, key)
+
+
+def _open_usb_stub(
+    dfu_port: str,
+    signed_stub: bytes,
+    *,
+    root_key: bytes,
+    load_addr: int = DEFAULT_PATCH_ADDR,
+) -> StubClient:
+    """Connect to an already-running USB flash stub, or upload it via Boot ROM DFU first."""
+    try:
+        client = StubClient.open(dfu_port)
+        try:
+            client.hello(timeout=0.6, retries=2)
+            return client
+        except StubError:
+            client.close()
+    except StubError:
+        pass
+
+    print(f"Uploading signed SF32LB57x USB flash stub ({len(signed_stub)} bytes) to {dfu_port}...")
+    upload_dfu_ram_patch(dfu_port, signed_stub, load_addr=load_addr, root_key=root_key)
+
+    def _probe(candidate: str) -> bool:
+        try:
+            with StubClient.open(candidate) as probe_client:
+                probe_client.hello(timeout=0.5, retries=2)
+                return True
+        except StubError:
+            return False
+
+    stub_port = wait_for_stub_port(preferred_port=dfu_port, probe_fn=_probe)
+    client = StubClient.open(stub_port)
+    client.hello(timeout=3.0, retries=6)
+    return client
+
+
+def _flash_usb(
+    product,
+    layout: dict,
+    files: dict[int, bytes],
+    selected: set[int],
+    port: str | None,
+    *,
+    baseline: Path | None = None,
+    backup: bool = False,
+    stub: Path | None = None,
+    root_key: Path | None = None,
+    toolchain: str = "gcc",
+) -> None:
+    if layout["chip"] != "SF32LB57":
+        raise ConfigError(
+            f"USB download requires an SF32LB57 product, got {layout['chip']}"
+        )
+    base, erase = layout["base"], layout["erase_size"]
+    if erase % STUB_SECTOR != 0:
+        raise ConfigError(f"Unsupported NOR erase size {erase} for USB flash stub")
+
+    size = max(addr + len(raw) for addr, raw in files.items()) - base
+    size = (size + erase - 1) // erase * erase
+    expected = None
+    if baseline is not None:
+        expected = baseline.read_bytes()
+        if len(expected) < size or len(expected) % erase:
+            raise ConfigError("baseline must cover every affected sector from the NOR base")
+        size = len(expected)
+    if size > layout["size"]:
+        raise ConfigError("requested range exceeds the installed NOR")
+
+    key = load_root_key(root_key)
+    signed_stub = build_usb_stub(stub=stub, root_key=root_key, toolchain=toolchain)
+    dfu_port = resolve_usb_port(port)
+
+    with _open_usb_stub(dfu_port, signed_stub, root_key=key) as client:
+        nor = client.probe(base)
+        if nor.base != base or size > nor.size:
+            raise ConfigError(
+                f"Detected NOR at {nor.base:#x} ({nor.size} bytes) cannot hold "
+                f"{size} bytes at {base:#x}"
+            )
+        print(
+            f"Connected to USB flash stub (JEDEC {nor.jedec:#08x}, "
+            f"{nor.size // (1024 * 1024)} MiB NOR at {nor.base:#010x})",
+            flush=True,
+        )
+
+        if not backup and expected is None:
+            selected_files = {addr: raw for addr, raw in files.items() if addr in selected}
+            written_sectors = client.write_images(selected_files, verify=True)
+            client.reset()
+            print(
+                f"Programmed and verified {len(selected_files)} image(s) over USB "
+                f"({written_sectors} sector(s) updated)"
+            )
+            return
+
+        before = client.read(base, size)
+        if expected is not None and expected != before:
+            raise ConfigError("flash differs from the supplied baseline, no sectors written")
+        if expected is None and before[: len(files[base])] != files[base]:
+            raise ConfigError(
+                "different existing boot table, supply an inspected NOR dump with --baseline"
+            )
+        after, changed = sectors(before, base, erase, files)
+        if not changed:
+            client.reset()
+            print("Flash already matches. No sectors written.")
+            return
+
+        stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%Sutc")
+        backup_dir = (
+            product.workspace / "out" / layout["board"] / "backups" / ("before-flash-" + stamp)
+        )
+        backup_dir.mkdir(mode=0o700, parents=True)
+        original = backup_dir / f"original-{base:#x}.bin"
+        original.write_bytes(before)
+        (backup_dir / "SHA256SUMS").write_text(
+            f"{digest(before)}  {original.name}\n", encoding="utf-8"
+        )
+        if original.read_bytes() != before:
+            raise ConfigError("failed to verify saved NOR backup")
+        print(f"Backup verified  {backup_dir}", flush=True)
+
+        for address in sorted(changed, reverse=True):
+            offset = address - base
+            (backup_dir / f"restore-{address:#x}.bin").write_bytes(before[offset : offset + erase])
+            print(f"  {address:#010x}  {erase} bytes", flush=True)
+
+        client.write_images(changed, verify=True)
+        observed = client.read(base, size)
+        if observed != after:
+            first = next(i for i, (a, b) in enumerate(zip(observed, after, strict=True)) if a != b)
+            raise ConfigError(
+                f"NOR verification failed at {base + first:#x}, backup in {backup_dir}"
+            )
+        client.reset()
+        report = {
+            "board": layout["board"],
+            "start": hex(base),
+            "size": size,
+            "tool": "sf32lb57_usb_flash_stub",
+            "before_sha256": digest(before),
+            "after_sha256": digest(observed),
+            "changed_sectors": [hex(addr) for addr in sorted(changed)],
+            "programmed_files_match": True,
+            "other_bytes_in_range_match": True,
+            "files": layout["files"],
+        }
+        (backup_dir / "readback.json").write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
+        print(
+            f"Verified {size} NOR bytes over USB, changed {len(changed)} sectors, "
+            f"SHA-256 {digest(observed)}"
+        )
+
+
 def flash(
     product,
     folder,
@@ -127,6 +332,10 @@ def flash(
     *,
     backup=False,
     app_only=False,
+    interface: str = "uart",
+    stub: Path | None = None,
+    root_key: Path | None = None,
+    toolchain: str = "gcc",
     preset: str | None = None,
     target: str | None = None,
     mode: str | None = None,
@@ -134,6 +343,10 @@ def flash(
     layout, files = checked_files(product.source, folder, preset=preset, target=target, mode=mode)
     if app_only and (backup or baseline is not None):
         raise ConfigError("--app-only cannot be combined with a backup or baseline")
+    if interface not in ("uart", "usb"):
+        raise ConfigError(f"Unsupported flash interface {interface!r}")
+    if interface == "usb" and layout["chip"] != "SF32LB57":
+        raise ConfigError(f"USB download requires an SF32LB57 product, got {layout['chip']}")
     # Stale update records could keep starting the other slot.
     selected = {
         entry["address"]
@@ -153,6 +366,22 @@ def flash(
             f"  {name} embedded in {info['container']} at +{info['offset']:#x}, {info['length']} bytes"
         )
     if dry_run:
+        if interface == "usb" and stub is not None:
+            verify_dfu_cmac(stub.read_bytes(), load_root_key(root_key))
+        return
+    if interface == "usb":
+        _flash_usb(
+            product,
+            layout,
+            files,
+            selected,
+            port,
+            baseline=baseline,
+            backup=backup,
+            stub=stub,
+            root_key=root_key,
+            toolchain=toolchain,
+        )
         return
     if not port:
         raise ConfigError("select the board's USB-UART with --port DEVICE or use --dry-run")
