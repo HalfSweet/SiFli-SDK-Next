@@ -46,7 +46,15 @@ bool sf_mpu_init(void)
         const bool flash = r->attr == SF_MPU_NOR;
         const bool cached = r->attr == SF_MPU_WRITE_BACK;
         const unsigned index = flash ? MAIR_WT : cached ? MAIR_WB : MAIR_NC;
-        const unsigned share = flash || cached ? ARM_MPU_SH_NON : ARM_MPU_SH_OUTER;
+#ifdef SF_MPU_SRAM_NON_SHAREABLE
+        /* On Cortex-M33 fabrics without a global bus exclusive monitor (SF32LB58x),
+         * keep internal SRAM Non-shareable so LDREX/STREX atomics use the local
+         * monitor while MAIR_NC preserves DMA coherency. */
+        const bool non_shareable = flash || cached || r->attr == SF_MPU_SRAM;
+#else
+        const bool non_shareable = flash || cached;
+#endif
+        const unsigned share = non_shareable ? ARM_MPU_SH_NON : ARM_MPU_SH_OUTER;
         const bool xn = cached || r->attr == SF_MPU_UNCACHED;
         ARM_MPU_SetRegion(i, ARM_MPU_RBAR(r->base, share, flash, ARM_MPU_AP_NP, xn),
                           ARM_MPU_RLAR(r->base + (r->size - 1), index));

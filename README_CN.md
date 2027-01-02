@@ -15,13 +15,13 @@
 - **芯片模型驱动的硬件抽象**：
   - 通过 **SiliconSchema** 维护机器可读的芯片元数据（引脚复用、内存视图、SiP Flash/PSRAM 与封装引脚定义）。
   - 通过 [Pinmux](docs/pinmux.md) 在 C 代码中配置引脚功能和电气属性。可用引脚由选定的芯片料号决定。
-  - 通过 **SiFli LL**（`SF32LB52` 与 `SF32LB57`）提供零开销的 `static inline` 寄存器级访问。
-  - SF32LB52 和 SF32LB57 的 HCPU 均有四路独立的 **I²C1–4** 总线，支持轮询和可取消的中断传输。**SHT30** 温湿度传感器和 **AW9523** 扩展芯片驱动使用已打开的总线句柄和 7 位地址。每个设备可以沿用总线默认速率，也可以单独指定 100 或 400 kHz。
-  - **SPI1–2** 和 **USART1–3** 支持轮询、阻塞 DMA 发送、单次异步和循环传输。两个系列分别使用 DMAC1 和 GPDMA1 的 8 个通道。
+  - 通过 **SiFli LL**（`SF32LB52`、`SF32LB57` 与 `SF32LB58`）提供零开销的 `static inline` 寄存器级访问。
+  - SF32LB52、SF32LB57 和 SF32LB58 的 HCPU 均有四路独立的 **I²C1–4** 总线，支持轮询和可取消的中断传输。**SHT30** 温湿度传感器和 **AW9523** 扩展芯片驱动使用已打开的总线句柄和 7 位地址。每个设备可以沿用总线默认速率，也可以单独指定 100 或 400 kHz。
+  - **SPI1–2** 和 **USART1–3** 支持轮询、阻塞 DMA 发送、单次异步和循环传输。SF32LB52/SF32LB58 使用 DMAC1、SF32LB57 使用 GPDMA1 的 8 个通道。
   - **GPIO1** 支持输入、推挽输出和边沿中断。[其他 HCPU 外设](docs/peripherals.md) 包括定时器、PWM、输入捕获、[正交编码器](docs/capture.md#quadrature-encoders)、RTC、看门狗、硬件 CRC、芯片 ID 和硬件随机数。
   - [模拟采样](docs/analog.md)支持 GPADC 和片上温度传感器。[数字音频](docs/audio.md)支持 PDM 和 I²S。[SD 卡驱动](docs/peripherals.md#sd-memory-cards)支持单线和四线扇区读写。
   - **[可编程 I/O](docs/ptm.md)** 使用 SF32LB57 的四个 PTM1 内核，提供 PTM 语言编译器和汇编器，FIFO 可由 DMA 读写。
-  - **[压缩图像](docs/ezip.md)** 使用 SF32LB52 和 SF32LB57 的 EZIP 解码器。构建时压缩 PNG 文件，也支持 GIF 和 APNG 动画。解码器把图像或动画的一帧写入内存，期间 CPU 可以休眠。
+  - **[压缩图像](docs/ezip.md)** 使用 SF32LB52、SF32LB57 和 SF32LB58 的 EZIP 解码器。构建时压缩 PNG 文件，也支持 GIF 和 APNG 动画。解码器把图像或动画的一帧写入内存，期间 CPU 可以休眠。
   - **[Display 与 LVGL](docs/display.md)** 通过统一的像素接口支持 QSPI 异步传输和 DPI 换帧。两个 SF32LB57-LCD 示例均使用双缓冲。屏幕驱动与 LVGL 也可各自独立使用。每个镜像可以为所选的 LVGL 源码[提供自己的 `lv_conf.h`](docs/display.md#configure-lvgl)。
 - **内存、缓存与外部 PSRAM 管理**：内置多内存池 **TLSF** 动态内存分配器，支持按能力与 DMA 主设备约束分配内存并无缝接管 libc（`malloc`/`free`/`aligned_alloc`）；应用默认带有[一个堆](docs/runtime-and-memory.md#default-heap)，使用剩余的 SRAM；提供 Armv8-M **MPU** 与 L1 缓存策略静态校验，以及 144 MHz **MPI1 PSRAM**（HyperBus 或 Xccela）初始化与多池切分。
 - **双核低功耗蓝牙（Bluetooth LE）**：支持在 HCPU NOR 应用中嵌入独立链接的 LCPU 蓝牙控制器 ROM 扩展镜像，涵盖 RF 全校准、硬件补丁表、IPC H4 HCI 传输、轻量级独立 BLE 广播/扫描器，以及静态运行于 FreeRTOS 之上的 **Zephyr BLE Host**（完整 GAP/GATT/ATT/L2CAP 协议栈）。
@@ -30,13 +30,14 @@
 
 ## 支持的目标平台与运行时
 
-仅面向芯片构建 SRAM 镜像时，可参考 [minimal](examples/minimal/product.yaml)，使用 `part: sf32lb57gyd7n6`，也可选择其他受支持的 SF32LB52 或 SF32LB57 料号。使用开发板时，填写 `board: sf32lb57-lcd`、`board: sf32lb52-lcd`、`board: mosaico`、`board: nano` 或 `board: lab`。`part` 和 `board` 二选一。
+仅面向芯片构建 SRAM 镜像时，可参考 [minimal](examples/minimal/product.yaml)，使用 `part: sf32lb57gyd7n6`，也可选择其他受支持的 SF32LB52、SF32LB57 或 SF32LB58 料号。使用开发板时，填写 `board: sf32lb57-lcd`、`board: sf32lb58-core`、`board: sf32lb52-lcd`、`board: mosaico`、`board: nano` 或 `board: lab`。`part` 和 `board` 二选一。
 
 每块板的[开发板配置](components/boards/sf32lb57-lcd/board.yaml)和 [BSP 库](components/boards/sf32lb57-lcd/BUILD.bazel)都放在 `components/boards/<board>/` 下。项目也可以按同样的目录结构添加[自己的开发板](docs/build-and-configuration.md#authoring-a-project-board)。选择开发板会引入构建参数，不会自动打开外设。SF32LB57-LCD 应用可按需链接 I²C、RGB、外接 SPI、数字麦克风、SD 卡、显示屏、PSRAM 初始化或串口控制台对应的独立 Bazel 目标。BSP 或应用在 C 代码中指定接线。句柄归属和接线见 [Hardware & Silicon](docs/hardware-and-silicon.md)。
 
 | 开发板 | SoC / 芯片型号 | 核心与 ABI | 支持的运行时 | 主要特性 |
 | --- | --- | --- | --- | --- |
 | **`sf32lb57-lcd`**（`SF32LB57-DevKit-LCD`） | `SF32LB57`（`SF32LB57GYD7N6`，N16R16） | HCPU（`aapcs_vfp`）、LCPU（`aapcs_soft`） | HCPU：FreeRTOS、bare-metal、RTX5<br>LCPU：bare-metal | 16 MiB MPI2 NOR XIP、16 MiB MPI1 PSRAM、12–240 MHz HCLK、双核 BLE、GPDMA1、SPI1、I²C1、USART1、AW9523 RGB LED |
+| **`sf32lb58-core`**（`SF32LB58-DevKit-Core`） | `SF32LB58`（`SF32LB586VDD36`） | HCPU（`aapcs_vfp`）、LCPU（`aapcs_soft`） | HCPU：FreeRTOS、bare-metal、RTX5<br>LCPU：bare-metal | 双路 16 MiB MPI1/MPI2 x16 HPI PSRAM、12–240 MHz HCLK、C-Bus ITCM、DMAC1、EXTDMA、USART1、I²C4 |
 | **`mosaico`**（Mosaico 核心板） | `SF32LB57`（`SF32LB57EYBBN6`） | HCPU（`aapcs_vfp`） | FreeRTOS、bare-metal、RTX5 | 16 MiB MPI3 NOR XIP、12–240 MHz HCLK、480 × 480 CO5300 屏、I²C2、USART1、TCA9555 电源控制 |
 | **`sf32lb52-lcd`**（`SF32LB52-DevKit-LCD`） | `SF32LB52`（`SF32LB525UC6`，N16R8） | HCPU（`aapcs_vfp`） | FreeRTOS、bare-metal、RTX5 | 16 MiB MPI2 NOR XIP、12–240 MHz HCLK、USART1 控制台 |
 | **`nano`**（`SF32LB52-DevKit-Nano`） | `SF32LB52`（`SF32LB52JUD6`） | HCPU（`aapcs_vfp`） | bare-metal、FreeRTOS、RTX5 | HP SRAM 执行，`PA41` 和 `PA42` 可用作 GPIO1 输出或 I²C1 总线 |

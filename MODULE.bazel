@@ -393,3 +393,8 @@ configure(
     mode = "sram",
     product = "//examples/mosaico_lvgl:product.yaml",
 )
+
+configure(
+    name = "sf32lb58_core_coremark_plan",
+    product = "//examples/sf32lb58_core_coremark:product.yaml",
+)

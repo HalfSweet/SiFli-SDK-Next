@@ -1,0 +1,48 @@
+# SiFli-SDK drivers/cmsis/sf32lb58x/mem_map.h:
+# Upstream ram.yaml lists lpsys.ram.ram1.lcpu.offset as 0x00430000 instead of
+# 0x00420000 and gives HCPU the CBUS alias 0x20C00000 rather than the 0x20400000
+# SBUS window. Keep upstream unedited and preserve lpsys.itcm/dtcm alongside
+# the contiguous SBUS/CBUS ram map because model.py shallow-merges ram.lpsys.
+ram:
+  lpsys:
+    itcm:
+      owner: lcpu
+      hcpu: {offset: 0x20BFC000, size: 0x4000}
+      lcpu: {offset: 0x003FC000, size: 0x4000}
+      acpu: {offset: 0x20BFC000, size: 0x4000}
+    dtcm:
+      owner: lcpu
+      hcpu: {offset: 0x203FC000, size: 0x4000}
+      lcpu: {offset: 0x203FC000, size: 0x4000}
+      acpu: {offset: 0x203FC000, size: 0x4000}
+    ram:
+      ram0:
+        owner: lcpu
+        hcpu: {offset: 0x20400000, size: 0x20000}
+        lcpu: {offset: 0x20400000, code_offset: 0x00400000, size: 0x20000}
+        acpu: {offset: 0x20C00000, size: 0x20000}
+      ram1:
+        owner: lcpu
+        hcpu: {offset: 0x20420000, size: 0x20000}
+        lcpu: {offset: 0x20420000, code_offset: 0x00420000, size: 0x20000}
+        acpu: {offset: 0x20C20000, size: 0x20000}
+      ram2:
+        owner: lcpu
+        hcpu: {offset: 0x20440000, size: 0x40000}
+        lcpu: {offset: 0x20440000, code_offset: 0x00440000, size: 0x40000}
+        acpu: {offset: 0x20C40000, size: 0x40000}
+      ram3:
+        owner: lcpu
+        hcpu: {offset: 0x20480000, size: 0x40000}
+        lcpu: {offset: 0x20480000, code_offset: 0x00480000, size: 0x40000}
+        acpu: {offset: 0x20C80000, size: 0x40000}
+      ram4:
+        owner: lcpu
+        hcpu: {offset: 0x204C0000, size: 0x20000}
+        lcpu: {offset: 0x204C0000, code_offset: 0x004C0000, size: 0x20000}
+        acpu: {offset: 0x20CC0000, size: 0x20000}
+      ram5:
+        owner: lcpu
+        hcpu: {offset: 0x204E0000, size: 0x20000}
+        lcpu: {offset: 0x204E0000, code_offset: 0x004E0000, size: 0x20000}
+        acpu: {offset: 0x20CE0000, size: 0x20000}

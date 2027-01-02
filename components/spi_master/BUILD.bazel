@@ -31,6 +31,7 @@ cc_library(
     target_compatible_with = select({
         "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
         "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb58x": ["//components/soc:hcpu"],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
     deps = [":api"],

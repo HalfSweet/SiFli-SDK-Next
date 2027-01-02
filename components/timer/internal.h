@@ -12,6 +12,7 @@ struct sf_timer_controller {
     IRQn_Type irq;
     sf_gate_t gate;
     uint8_t number;
+    bool fixed_clock;
     sf_timer_handle_t timer;
 };
 

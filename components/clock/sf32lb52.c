@@ -1,4 +1,5 @@
 #include "components/clock/chip.h"
+#include "components/clock/dvfs_52_57.h"
 #include "components/cmsis/cm33.h"
 #include "ll_efuse.h"
 #include "ll_hpsys_cfg.h"

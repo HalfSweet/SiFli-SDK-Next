@@ -5,7 +5,7 @@ extern const uint32_t sf_clock_handoff_hz; /* clock_hz in platform.yaml. */
 
 uint32_t sf_clock_get_hz(sf_clock_id_t id)
 {
-    return id == SF_CLOCK_DLL2 ? 0 : sf_clock_handoff_hz;
+    return (id == SF_CLOCK_DLL2 || id == SF_CLOCK_DLL3) ? 0 : sf_clock_handoff_hz;
 }
 
 sf_err_t sf_clock_set_hclk(uint32_t hz)

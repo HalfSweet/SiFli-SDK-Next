@@ -6,6 +6,8 @@ static sf_mutex_t mutex;
 static sf_clock_client_t *clients;
 static unsigned dll2_users;
 static bool dll2_started; /* By sf_clock_acquire. Otherwise it feeds the boot NOR. */
+static unsigned dll3_users;
+static bool dll3_started;
 
 static bool lock(void)
 {
@@ -36,6 +38,8 @@ uint32_t sf_clock_get_hz(sf_clock_id_t id)
         return 48000000;
     case SF_CLOCK_DLL2:
         return sf_clock_hw_dll2_hz();
+    case SF_CLOCK_DLL3:
+        return sf_clock_hw_dll3_hz();
     }
     return 0;
 }
@@ -73,7 +77,10 @@ static void switch_to(const sf_clock_point_t *old, const sf_clock_point_t *next)
 
 static sf_err_t change(sf_clock_point_t old, sf_clock_point_t next)
 {
-    sf_err_t err = SF_OK;
+    sf_err_t err = sf_clock_hw_prepare_source();
+    if (err != SF_OK) {
+        return err;
+    }
     const uint8_t supply = old.supply;
     /* Also for an equal one. The boot ROM chose the first. */
     if (next.supply >= supply && (err = sf_clock_hw_supply(next.supply)) != SF_OK) {
@@ -112,7 +119,7 @@ sf_err_t sf_clock_set_hclk(uint32_t hz)
     }
     sf_err_t err = SF_OK;
     const uint32_t old_hz = sf_clock_get_hz(SF_CLOCK_HCLK);
-    if (hz != old_hz) {
+    if (hz != old_hz || sf_clock_hw_needs_switch(next)) {
         const sf_clock_point_t *old = find(old_hz);
         const sf_clock_rates_t rates = rates_of(next);
         sf_clock_client_t *refused = clients;
@@ -168,31 +175,55 @@ sf_err_t sf_clock_refuse(void *user, const sf_clock_rates_t *next)
 
 sf_err_t sf_clock_acquire(sf_clock_id_t id, uint32_t hz)
 {
-    if (id != SF_CLOCK_DLL2 || !hz) {
+    if ((id != SF_CLOCK_DLL2 && id != SF_CLOCK_DLL3) || !hz) {
         return SF_ERR_INVALID_ARG;
     }
     if (!lock()) {
         return SF_ERR_INVALID_STATE;
     }
-    const uint32_t now = sf_clock_hw_dll2_hz();
-    sf_err_t err = now && now != hz ? SF_ERR_BUSY : SF_OK;
-    if (!now) {
-        err = sf_clock_hw_dll2_start(hz);
-        dll2_started = err == SF_OK;
+    sf_err_t err;
+    if (id == SF_CLOCK_DLL2) {
+        const uint32_t now = sf_clock_hw_dll2_hz();
+        err = now && now != hz ? SF_ERR_BUSY : SF_OK;
+        if (!now) {
+            err = sf_clock_hw_dll2_start(hz);
+            dll2_started = err == SF_OK;
+        }
+        dll2_users += err == SF_OK;
+    } else {
+        const uint32_t now = sf_clock_hw_dll3_hz();
+        err = now && now != hz ? SF_ERR_BUSY : SF_OK;
+        if (!now) {
+            err = sf_clock_hw_dll3_start(hz);
+            dll3_started = err == SF_OK;
+        }
+        dll3_users += err == SF_OK;
     }
-    dll2_users += err == SF_OK;
     sf_mutex_give(&mutex);
     return err;
 }
 
 void sf_clock_release(sf_clock_id_t id)
 {
-    if (id != SF_CLOCK_DLL2 || !lock() || !dll2_users) {
+    if ((id != SF_CLOCK_DLL2 && id != SF_CLOCK_DLL3) || !lock()) {
         __builtin_trap();
     }
-    if (!--dll2_users && dll2_started) {
-        sf_clock_hw_dll2_stop();
-        dll2_started = false;
+    if (id == SF_CLOCK_DLL2) {
+        if (!dll2_users) {
+            __builtin_trap();
+        }
+        if (!--dll2_users && dll2_started) {
+            sf_clock_hw_dll2_stop();
+            dll2_started = false;
+        }
+    } else {
+        if (!dll3_users) {
+            __builtin_trap();
+        }
+        if (!--dll3_users && dll3_started) {
+            sf_clock_hw_dll3_stop();
+            dll3_started = false;
+        }
     }
     sf_mutex_give(&mutex);
 }

@@ -1,0 +1,32 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@sf32lb58_core_coremark_plan//:plan.bzl", "PLAN")
+load("@sifli_sdk//bazel:application.bzl", "firmware_application", "firmware_image")
+load("@sifli_sdk//components/coremark:bindings.bzl", "coremark_bindings")
+
+exports_files(["product.yaml", "main.c"])
+
+cc_library(
+    name = "application",
+    srcs = ["main.c"],
+    deps = [
+        "@sifli_sdk//components/boards/sf32lb58-core:psram",
+        "@sifli_sdk//components/boards/sf32lb58-core:runner",
+        "@sifli_sdk//components/clock",
+        "@sifli_sdk//components/cmsis",
+        "@sifli_sdk//components/coremark",
+        "@sifli_sdk//components/log:api",
+        "@sifli_sdk//components/memory:heap",
+        "@sifli_sdk//components/psram",
+        "@sifli_sdk//components/runtime:api",
+    ],
+)
+
+firmware_application(
+    app = firmware_image(
+        bindings = {
+            "coremark": coremark_bindings,
+        },
+        deps = [":application"],
+    ),
+    plan = PLAN,
+)

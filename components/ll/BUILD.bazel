@@ -7,14 +7,17 @@ cc_library(
     hdrs = glob(["common/*.h"]) + select({
         "//components/soc/sf32lb52x": glob(["sf32lb52x/**/*.h"]),
         "//components/soc/sf32lb57x": glob(["sf32lb57x/**/*.h"]),
+        "//components/soc/sf32lb58x": glob(["sf32lb58x/**/*.h"]),
     }),
     includes = select({
         "//components/soc/sf32lb52x": ["sf32lb52x"],
         "//components/soc/sf32lb57x": ["sf32lb57x"],
+        "//components/soc/sf32lb58x": ["sf32lb58x"],
     }),
     target_compatible_with = select({
         "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
         "//components/soc/sf32lb57x": [],
+        "//components/soc/sf32lb58x": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
     visibility = ["//visibility:public"],

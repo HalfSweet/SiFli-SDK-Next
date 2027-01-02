@@ -4,3 +4,19 @@ constraint_value(
     name = "sf32lb58x",
     constraint_setting = "//components/soc:soc",
 )
+
+config_setting(
+    name = "hcpu",
+    constraint_values = [
+        ":sf32lb58x",
+        "//components/soc:hcpu",
+    ],
+)
+
+config_setting(
+    name = "lcpu",
+    constraint_values = [
+        ":sf32lb58x",
+        "//components/soc:lcpu",
+    ],
+)

@@ -1,0 +1,25 @@
+# SF32LB58-DevKit-Core with SF32LB586VDD36 SiP
+# (16 MiB x16 HPI PSRAM on MPI1 + 16 MiB x16 HPI PSRAM on MPI2).
+format: 1
+soc: sf32lb58x
+part: sf32lb586vdd36
+cores:
+  hcpu:
+    capabilities: [text_log, usart1, i2c4]
+    dma_masters:
+      mpi1_psram: [dmac1, extdma, lcdc, epic, ezip]
+      mpi2_psram: [dmac1, extdma, lcdc, epic, ezip]
+memory:
+  mpi1_psram: {source: mpi1}
+  mpi2_psram: {source: mpi2}
+psram_devices:
+  mpi1: {region: mpi1_psram, driver: sf58_psram, clock_hz: 144000000}
+  mpi2: {region: mpi2_psram, driver: sf58_psram, clock_hz: 144000000}
+defaults:
+  # CH342K USB-UART0 connects to HCPU USART1 (PA31 TXD, PA32 RXD).
+  console: {uart: uart1, baud_rate: 1000000, tx: PA31, rx: PA32}
+bindings:
+  led0: {kind: pin, id: PA92, cores: [hcpu], value: 92}
+  led1: {kind: pin, id: PA93, cores: [hcpu], value: 93}
+  key1: {kind: pin, id: PA72, cores: [hcpu], value: 72}
+  key2: {kind: pin, id: PA71, cores: [hcpu], value: 71}

@@ -62,6 +62,17 @@ typedef enum {
     SF_GATE_CAN1 = 32 + 17,
     SF_GATE_CAN2 = 32 + 18,
     SF_GATE_JPEGD = 32 + 24,
+    /* SF32LB58 */
+    SF_GATE_DMAC2 = 23,
+    SF_GATE_NNACC1 = 24,
+    SF_GATE_DSIHOST = 29,
+    SF_GATE_DSIPHY = 30,
+    SF_GATE_MPI4 = 32 + 11,
+    SF_GATE_EZIP2 = 32 + 13,
+    SF_GATE_GPU = 32 + 21,
+    SF_GATE_JENC = 32 + 22,
+    SF_GATE_JDEC = 32 + 23,
+    SF_GATE_ACPU = 32 + 31,
 } sf_gate_t;
 
 /* On is on and off is off, whatever the state before. A driver enables its gate in

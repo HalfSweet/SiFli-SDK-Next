@@ -19,13 +19,22 @@ struct sf_lptim {
 };
 
 const sf_lptim_controller_t sf_lptim1 = {hwp_lptim1, LPTIM1_IRQn, 0};
+#ifndef SF32LB58X
 const sf_lptim_controller_t sf_lptim2 = {hwp_lptim2, LPTIM2_IRQn, 1};
 static struct sf_lptim timers[2];
+#else
+static struct sf_lptim timers[1];
+#endif
 
 sf_err_t sf_lptim_open(const sf_lptim_controller_t *hw, const sf_lptim_config_t *config,
                        sf_lptim_handle_t *out)
 {
-    if ((hw != &sf_lptim1 && hw != &sf_lptim2) || !config || !out ||
+#ifndef SF32LB58X
+    const bool valid_hw = hw == &sf_lptim1 || hw == &sf_lptim2;
+#else
+    const bool valid_hw = hw == &sf_lptim1;
+#endif
+    if (!valid_hw || !config || !out ||
         (config->clock != SF_LPTIM_LPCLK && config->clock != SF_LPTIM_PCLK2) || !config->divider ||
         config->divider > 128 || (config->divider & (config->divider - 1)) || !config->reload ||
         config->reload > LPTIM_ARR_ARR) {
@@ -68,9 +77,15 @@ sf_err_t sf_lptim_open(const sf_lptim_controller_t *hw, const sf_lptim_config_t 
 
 static sf_err_t lock(sf_lptim_handle_t timer)
 {
+#ifndef SF32LB58X
     if (timer != &timers[0] && timer != &timers[1]) {
         return SF_ERR_INVALID_ARG;
     }
+#else
+    if (timer != &timers[0]) {
+        return SF_ERR_INVALID_ARG;
+    }
+#endif
     return __get_IPSR() ? SF_ERR_INVALID_STATE : sf_driver_port_lock(&timer->port, 0);
 }
 
@@ -237,7 +252,9 @@ void LPTIM1_IRQHandler(void)
     overflow(&timers[0]);
 }
 
+#ifndef SF32LB58X
 void LPTIM2_IRQHandler(void)
 {
     overflow(&timers[1]);
 }
+#endif

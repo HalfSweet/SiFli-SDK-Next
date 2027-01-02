@@ -4,13 +4,17 @@
 #include "components/clock/hw.h"
 #include "ll_rcc.h"
 
-/* Where SF32LB52x and SF32LB57x differ. */
+/* Chip-specific hooks supplied by sf32lb52.c, sf32lb57.c, or sf32lb58.c. */
+/* Pure read-only validation before any clock change (no hardware side effects). */
 sf_err_t sf_clock_chip_check(void);
+/* Ensure HXT48 is running (checked on 52/57, started on demand on 58). */
+sf_err_t sf_clock_chip_ensure_hxt48(void);
+/* Supply readiness for HCLK scaling (DVFS trim/rail check on 52/57, fixed rail on 58). */
+sf_err_t sf_clock_chip_supply_ready(void);
+/* Whether the active rail permits starting DLL2. */
+bool sf_clock_chip_dll2_ready(void);
 /* The bandgap that a DLL needs. */
 void sf_clock_chip_power_dll(void);
-/* Around a read of the factory trim from the eFuse. */
-uint32_t sf_clock_chip_trim_begin(void);
-void sf_clock_chip_trim_end(uint32_t saved);
 
 /* At least us microseconds at any HCLK. */
 void sf_clock_wait_us(uint32_t us);

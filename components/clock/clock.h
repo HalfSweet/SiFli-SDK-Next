@@ -16,6 +16,7 @@ typedef enum {
     SF_CLOCK_PCLK2, /* LPTIM on SF_LPTIM_PCLK2. */
     SF_CLOCK_PERI,  /* 48 MHz crystal at any HCLK: UART, SPI, I2C. */
     SF_CLOCK_DLL2,  /* Shared by the boot NOR and PSRAM. 0 while it is off. */
+    SF_CLOCK_DLL3,  /* SF32LB58x auxiliary DLL for MPI3/MPI4/LCDC. 0 while off. */
 } sf_clock_id_t;
 
 /* The highest HCLK of any supported chip. A polling loop that counts for this rate

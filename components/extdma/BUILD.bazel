@@ -12,10 +12,11 @@ cc_library(
         "//components/memory:regions",
         "//components/power:lock",
     ],
-    target_compatible_with = [
-        "//components/soc/sf32lb52x",
-        "//components/soc:hcpu",
-    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb58x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
     visibility = ["//visibility:public"],
     deps = ["//components/driver"],
 )

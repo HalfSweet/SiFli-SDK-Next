@@ -49,15 +49,15 @@ static void clock_finish(void *user)
     sf_driver_port_unlock(&((sf_timer_handle_t)user)->port);
 }
 
-/* GPTIM2 has a fixed input clock. */
+/* Fixed-clock timers do not scale with PCLK1. */
 static sf_err_t attach(sf_timer_handle_t timer)
 {
-    return timer->controller->number == 1 ? sf_clock_attach(&timer->clock) : SF_OK;
+    return timer->controller->fixed_clock ? SF_OK : sf_clock_attach(&timer->clock);
 }
 
 static void detach(sf_timer_handle_t timer)
 {
-    if (timer->controller->number == 1) {
+    if (!timer->controller->fixed_clock) {
         sf_clock_detach(&timer->clock);
     }
 }
