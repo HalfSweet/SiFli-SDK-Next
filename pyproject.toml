@@ -7,6 +7,7 @@ dependencies = [
     "click==8.3.2",
     "jsonschema==4.26.0",
     "numpy==2.5.5",
+    "pycryptodome==4.8.1",
     "pyserial==3.5",
     "pytest>=8,<10",
     "pyyaml==6.0.5",
@@ -17,7 +18,7 @@ dependencies = [
 instruments = [
     "pillow>=13.0.0",
 ]
-packaging = ["numpy==2.5.5", "pyelftools==0.33", "ruamel.yaml==0.19.1", "jsonschema==4.26.0"]
+packaging = ["numpy==2.5.5", "pycryptodome==4.8.1", "pyelftools==0.33", "ruamel.yaml==0.19.1", "jsonschema==4.26.0"]
 simulation = ["unicorn==2.1.4"]
 
 [tool.uv]

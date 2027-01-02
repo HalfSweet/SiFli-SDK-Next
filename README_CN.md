@@ -253,6 +253,7 @@ sdk.py build ../my_gatt
 | [Storage and Updates](docs/storage.md) | NOR 分区、掉电安全的设置存储、littlefs 与支持回滚的 A/B 升级 |
 | [Flash, Boot & Benchmarking](docs/flash-and-boot.md) | `ptab v3`、`ftab.bin`、BL2 引导程序、`sftool` 烧录、SRAM 运行器与 CoreMark |
 | [Flash Stub](docs/flash-stub.md) | 用于快速烧录 NOR 的 SRAM 程序与 UART 协议 |
+| [Secure Boot](docs/secboot.md) | SF32LB57x AES-256-CMAC 镜像签名、Bazel 规则与 `sdk.py secboot` 命令 |
 | [Testing & Lab Automation](docs/testing.md) | 主机单元测试、Unicorn 仿真、QEMU、`sdk.py test` 与 `sdk.py lab-agent` 硬件在环测试 |
 | [Component Catalog](docs/components.md) | 所有组件目录、Bazel 目标、契约与平台约束的完整参考索引 |
 | [Contributing](CONTRIBUTING.md) | 贡献流程、代码规范、格式化、约定式提交与 PR 检查清单 |

@@ -251,6 +251,7 @@ Edit `main.c` and `product.yaml` in the new project. It has its own Bzlmod works
 | [Storage and Updates](docs/storage.md) | NOR partitions, power-fail safe settings, littlefs and A/B updates with rollback |
 | [Flash, Boot & Benchmarking](docs/flash-and-boot.md) | `ptab v3`, `ftab.bin`, BL2 bootloader, `sftool` programming, RAM runner, and CoreMark |
 | [Flash Stub](docs/flash-stub.md) | SRAM program and UART protocol for fast NOR programming |
+| [Secure Boot](docs/secboot.md) | SF32LB57x AES-256-CMAC image signing, Bazel rules, and `sdk.py secboot` commands |
 | [Testing & Lab Automation](docs/testing.md) | Host unit tests, Unicorn emulation, QEMU, `sdk.py test`, and `sdk.py lab-agent` HIL testing |
 | [Component Catalog](docs/components.md) | Reference index of every component, target, contract, and platform constraint |
 | [Contributing](CONTRIBUTING.md) | Development workflow, coding style, formatting, Conventional Commits, and PR checklist |

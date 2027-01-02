@@ -1,0 +1,89 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load(":defs.bzl", "cmac_append_sign", "cmac_sign_dfu_image")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "cmac.py",
+    "format.py",
+    "keys/sf32lb57x_dev_root_key.bin",
+    "sign.py",
+])
+
+filegroup(
+    name = "sf32lb57x_dev_root_key",
+    srcs = ["keys/sf32lb57x_dev_root_key.bin"],
+)
+
+py_library(
+    name = "cmac",
+    srcs = ["cmac.py"],
+    deps = ["@host_deps//pycryptodome"],
+)
+
+py_library(
+    name = "format",
+    srcs = ["format.py"],
+    data = [":sf32lb57x_dev_root_key"],
+    deps = [":cmac"],
+)
+
+py_library(
+    name = "cli",
+    srcs = ["sign.py"],
+    deps = [":format"],
+)
+
+py_binary(
+    name = "sign",
+    main_module = "components.secboot.sign",
+    python_version = "3.14",
+    deps = [":cli"],
+)
+
+write_file(
+    name = "test_sample_input",
+    out = "test_sample.bin",
+    content = ["SiFli SF32LB57x secure boot test payload."],
+    newline = "unix",
+    testonly = True,
+    visibility = ["//visibility:private"],
+)
+
+cmac_sign_dfu_image(
+    name = "test_sample_dfu",
+    src = ":test_sample_input",
+    block_size = 32,
+    flags = 3,
+    testonly = True,
+    visibility = ["//visibility:private"],
+)
+
+cmac_append_sign(
+    name = "test_sample_append",
+    src = ":test_sample_input",
+    testonly = True,
+    visibility = ["//visibility:private"],
+)
+
+py_test(
+    name = "secboot_test",
+    size = "small",
+    srcs = ["secboot_test.py"],
+    data = [
+        ":sf32lb57x_dev_root_key",
+        ":test_sample_append",
+        ":test_sample_dfu",
+        ":test_sample_input",
+    ],
+    python_version = "3.14",
+    deps = [
+        ":cli",
+        ":cmac",
+        ":format",
+        "@rules_python//python/runfiles",
+    ],
+)

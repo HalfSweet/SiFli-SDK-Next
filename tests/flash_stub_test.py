@@ -8,6 +8,14 @@ from pathlib import Path
 
 from python.runfiles import runfiles
 
+from components.secboot.format import (
+    DEFAULT_BLOCK_SIZE,
+    DEFAULT_FLAGS,
+    load_root_key,
+    pad_image,
+    verify_dfu_cmac,
+)
+
 FILES = runfiles.Create()
 LOAD = 0x20010000
 
@@ -25,6 +33,15 @@ class FlashStubTest(unittest.TestCase):
                 self.assertTrue(entry & 1)
                 self.assertTrue(LOAD <= entry < LOAD + len(image))
                 self.assertGreater(stack, LOAD + 0x8000)
+
+    def test_sf32lb57_signed_dfu_image(self):
+        folder = f"{os.environ['TEST_WORKSPACE']}/components/flash_stub/sf32lb57"
+        raw = Path(FILES.Rlocation(f"{folder}/app.bin")).read_bytes()
+        signed = Path(FILES.Rlocation(f"{folder}/app_sign.bin")).read_bytes()
+        info, payload = verify_dfu_cmac(signed, load_root_key())
+        self.assertEqual(info.block_size, DEFAULT_BLOCK_SIZE)
+        self.assertEqual(info.flags, DEFAULT_FLAGS)
+        self.assertEqual(payload, pad_image(raw))
 
 
 if __name__ == "__main__":
