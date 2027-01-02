@@ -193,6 +193,42 @@
         ]
       }
     },
+    "//components/cherryusb:extensions.bzl%cherryusb": {
+      "general": {
+        "bzlTransitiveDigest": "TUYUUk0uqrlsG66fIQkvWLFsrkKU5qMru0pE6CfyLcE=",
+        "usagesDigest": "ByOJQ2mhsZFMBDoC2JSg0eoZtnArbjeROj7mHP2W5WY=",
+        "recordedFileInputs": {},
+        "recordedDirentsInputs": {},
+        "envVariables": {},
+        "generatedRepoSpecs": {
+          "cherryusb_src": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "urls": [
+                "https://codeload.github.com/cherry-embedded/CherryUSB/tar.gz/refs/tags/v1.7.0"
+              ],
+              "sha256": "bc35b9498aebe53eee6deaebd1a815f96d24397f2945cf3dc74846f3501d7612",
+              "type": "tar.gz",
+              "strip_prefix": "CherryUSB-1.7.0",
+              "build_file": "@@//components/cherryusb:upstream.BUILD.bazel",
+              "patches": [
+                "@@//components/cherryusb:musb_ep0_dataend.patch"
+              ],
+              "patch_args": [
+                "-p1"
+              ]
+            }
+          }
+        },
+        "recordedRepoMappingEntries": [
+          [
+            "",
+            "bazel_tools",
+            "bazel_tools"
+          ]
+        ]
+      }
+    },
     "//components/cmsis:extensions.bzl%cmsis": {
       "general": {
         "bzlTransitiveDigest": "qoVdkzV+G84IIfWEoR9YDqSDPuRJgKKvyva1oFGIWq8=",
