@@ -24,6 +24,8 @@
 #define SF_USB_PAD_ANALOG_FSEL 0x0FU
 #define SF_USB_IRQ_PRIORITY    5U
 
+static volatile bool musb_irq_ready;
+
 static void sf_usb_busy_wait_us(uint32_t us)
 {
     uint32_t hz = sf_clock_get_hz(SF_CLOCK_HCLK);
@@ -106,6 +108,7 @@ void usb_dc_low_level_init(uint8_t busid)
 
     NVIC_SetPriority(USBC_IRQn, SF_USB_IRQ_PRIORITY);
     NVIC_ClearPendingIRQ(USBC_IRQn);
+    musb_irq_ready = true;
     NVIC_EnableIRQ(USBC_IRQn);
 }
 
@@ -114,6 +117,7 @@ void usb_dc_low_level_deinit(uint8_t busid)
     (void)busid;
 
     NVIC_DisableIRQ(USBC_IRQn);
+    musb_irq_ready = false;
     NVIC_ClearPendingIRQ(USBC_IRQn);
 
     CLEAR_BIT(hwp_hpsys_cfg->USBCR,
@@ -124,7 +128,20 @@ void usb_dc_low_level_deinit(uint8_t busid)
     sf_clock_disable(SF_GATE_USBC);
 }
 
+void usb_dc_musb_pend_irq(uint8_t busid)
+{
+    (void)busid;
+    if (musb_irq_ready) {
+        NVIC_SetPendingIRQ(USBC_IRQn);
+    }
+}
+
 void USBC_IRQHandler(void)
 {
+    if (!musb_irq_ready) {
+        NVIC_DisableIRQ(USBC_IRQn);
+        NVIC_ClearPendingIRQ(USBC_IRQn);
+        return;
+    }
     USBD_IRQHandler(0);
 }
