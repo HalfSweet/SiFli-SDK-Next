@@ -1,6 +1,7 @@
 load("@flash_stub_sf32lb57_plan//:plan.bzl", "PLAN")
 load("//bazel:application.bzl", "firmware_application", "firmware_image")
 load("//components/dma:bindings.bzl", "dma_bindings")
+load("//components/secboot:defs.bzl", "cmac_sign_dfu_image")
 
 exports_files(["product.yaml"])
 
@@ -11,4 +12,10 @@ firmware_application(
         deps = ["//components/flash_stub:firmware"],
     ),
     plan = PLAN,
+)
+
+cmac_sign_dfu_image(
+    name = "app_sign",
+    src = ":app",
+    visibility = ["//visibility:public"],
 )

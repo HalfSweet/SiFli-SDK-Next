@@ -44,9 +44,18 @@ py_test(
     srcs = ["flash_stub_test.py"],
     data = [
         "//components/flash_stub/sf32lb52:firmware",
+        "//components/flash_stub/sf32lb57:app_sign",
         "//components/flash_stub/sf32lb57:firmware",
     ],
-    deps = ["@rules_python//python/runfiles"],
+    deps = [
+        "//components/secboot:format",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+test_suite(
+    name = "secboot",
+    tests = ["//components/secboot:secboot_test"],
 )
 
 py_test(

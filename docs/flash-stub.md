@@ -14,9 +14,12 @@
 
 ```sh
 bazel build //components/flash_stub/sf32lb52:firmware //components/flash_stub/sf32lb57:firmware
+bazel build //components/flash_stub/sf32lb57:app_sign
 ```
 
 The image of each series is `app.bin` in the output directory of its package, for example `.sdk/bazel-bin/components/flash_stub/sf32lb57/app.bin`. It starts with the vector table. `sftool` embeds these two files as `turbo_52X.bin` and `turbo_57X.bin`.
+
+`//components/flash_stub/sf32lb57:app_sign` signs the SF32LB57x `app.bin` into `app_sign.bin` using the [SF32LB57x AES-256-CMAC DFU format](secboot.md) and the default Boot ROM development root key (`SECEN == 0`).
 
 ## Load the stub
 

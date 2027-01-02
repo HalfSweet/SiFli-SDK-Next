@@ -91,7 +91,6 @@ class OptionSpec:
     def to_click_param(self) -> click.Option:
         kwargs: dict[str, Any] = {
             "help": self.help,
-            "default": self.default,
             "required": self.required,
             "is_flag": self.is_flag,
             "multiple": self.multiple,
@@ -100,6 +99,8 @@ class OptionSpec:
             "is_eager": self.is_eager,
         }
 
+        if self.default is not None:
+            kwargs["default"] = self.default
         if self.type is not None:
             kwargs["type"] = self.type
         if self.envvar is not None:
@@ -145,8 +146,9 @@ class ArgumentSpec:
         kwargs: dict[str, Any] = {
             "required": self.required,
             "nargs": self.nargs,
-            "default": self.default,
         }
+        if self.default is not None:
+            kwargs["default"] = self.default
         if self.type is not None:
             kwargs["type"] = self.type
         return click.Argument(param_decls=tuple(self.names), **kwargs)
