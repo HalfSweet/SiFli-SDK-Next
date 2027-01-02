@@ -4,6 +4,7 @@ load("@rules_cc//cc:cc_test.bzl", "cc_test")
 SCALABLE = ["//components/soc:hcpu"] + select({
     "//components/soc/sf32lb52x": [],
     "//components/soc/sf32lb57x": [],
+    "//components/soc/sf32lb58x": [],
     "//conditions:default": ["@platforms//:incompatible"],
 })
 
@@ -35,11 +36,20 @@ config_setting(
     ],
 )
 
+config_setting(
+    name = "sf32lb58x_hcpu",
+    constraint_values = [
+        "//components/soc:hcpu",
+        "//components/soc/sf32lb58x",
+    ],
+)
+
 alias(
     name = "implementation",
     actual = select({
         ":sf32lb52x_hcpu": ":hpsys",
         ":sf32lb57x_hcpu": ":hpsys",
+        ":sf32lb58x_hcpu": ":hpsys",
         "//conditions:default": ":fixed",
     }),
     visibility = ["//visibility:public"],
@@ -94,8 +104,17 @@ cc_library(
 cc_library(
     name = "chip",
     srcs = ["dll.c"] + select({
-        "//components/soc/sf32lb52x": ["sf32lb52.c"],
-        "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//components/soc/sf32lb52x": [
+            "dvfs_52_57.c",
+            "dvfs_52_57.h",
+            "sf32lb52.c",
+        ],
+        "//components/soc/sf32lb57x": [
+            "dvfs_52_57.c",
+            "dvfs_52_57.h",
+            "sf32lb57.c",
+        ],
+        "//components/soc/sf32lb58x": ["sf32lb58.c"],
         "//conditions:default": [],
     }),
     hdrs = ["chip.h"],

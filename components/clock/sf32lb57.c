@@ -1,4 +1,5 @@
 #include "components/clock/chip.h"
+#include "components/clock/dvfs_52_57.h"
 #include "ll_hpsys_cfg.h"
 
 enum { MHZ = 1000000 };

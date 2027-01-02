@@ -1,0 +1,64 @@
+format: 1
+models: [SF32LB58x]
+cores:
+  hcpu:
+    sram:
+      # HCPU owns ram0..ram5 (2.0 MiB: 0x20000000..0x20200000, matching mem_map.h).
+      # Keep the first 64 KiB for ROM boot scratch and the top 4 KiB for IPC.
+      code: {region: hp_sram, offset: 0x10000, size: 0x140000}
+      ram:  {region: hp_sram, offset: 0x150000, size: 0xAF000}
+    processor: cortex_m33
+    abi: aapcs_vfp
+    clock_hz: 48000000
+    runtimes: [freertos, baremetal, rtx5]
+    mpu:
+      slots: 12
+      # Hardware SRAM windows covering C-Bus ITCM+RETM (128 KiB), HPSYS (2.5 MiB), and LPSYS (1 MiB).
+      sram:
+        - {base: 0x00010000, size: 0x20000}
+        - {base: 0x20000000, size: 0x280000}
+        - {base: 0x20400000, size: 0x100000}
+    dma_masters:
+      hp_sram: [dmac1, extdma, lcdc, epic, ezip]
+  lcpu:
+    sram:
+      code: {region: lp_sram, offset: 0x0, size: 0x10000}
+      ram:  {region: lp_sram, offset: 0x10000, size: 0x10000}
+    processor: cortex_m33
+    abi: aapcs_soft
+    clock_hz: 48000000
+    runtimes: [baremetal]
+memory:
+  hp_itcm: {size: 0x20000, views: {hcpu: 0x00010000}}
+  hp_sram: {source: hpsys_ram}
+  lp_sram: {source: lpsys_ram}
+reserved:
+  # BL2 releases the ROM workspace at handoff. IPC and ACPU SRAM (ram6..ram9) stay reserved.
+  rom_scratch: {region: hp_sram, offset: 0, size: 0x10000, lifetime: boot}
+  ipc: {region: hp_sram, offset: 0x1FF000, size: 0x1000}
+  acpu_sram: {region: hp_sram, offset: 0x200000, size: 0x80000}
+bindings:
+  hcpu_mpu: {kind: peripheral, id: HCPU.MPU, cores: [hcpu], value: 0}
+  mpi1: {kind: peripheral, id: MPI1, cores: [hcpu], value: 1}
+  mpi2: {kind: peripheral, id: MPI2, cores: [hcpu], value: 2}
+  mpi3: {kind: peripheral, id: MPI3, cores: [hcpu], value: 3}
+  mpi4: {kind: peripheral, id: MPI4, cores: [hcpu], value: 4}
+  spi1: {kind: peripheral, id: SPI1, cores: [hcpu], value: 1, symbol: sf_spi_hw1}
+  spi2: {kind: peripheral, id: SPI2, cores: [hcpu], value: 2, symbol: sf_spi_hw2}
+  uart1: {kind: peripheral, id: USART1, cores: [hcpu], value: 1, symbol: sf_uart_hw1}
+  uart2: {kind: peripheral, id: USART2, cores: [hcpu], value: 2, symbol: sf_uart_hw2}
+  uart3: {kind: peripheral, id: USART3, cores: [hcpu], value: 3, symbol: sf_uart_hw3}
+  i2c1: {kind: peripheral, id: I2C1, cores: [hcpu], value: 1, symbol: sf_i2c_hw1}
+  i2c2: {kind: peripheral, id: I2C2, cores: [hcpu], value: 2, symbol: sf_i2c_hw2}
+  i2c3: {kind: peripheral, id: I2C3, cores: [hcpu], value: 3, symbol: sf_i2c_hw3}
+  i2c4: {kind: peripheral, id: I2C4, cores: [hcpu], value: 4, symbol: sf_i2c_hw4}
+  rtc: {kind: peripheral, id: RTC, cores: [hcpu], value: 1, symbol: sf_rtc}
+  wdt: {kind: peripheral, id: WDT1, cores: [hcpu], value: 1, symbol: sf_wdt_hcpu}
+  dma1_ch1: {kind: dma, id: dma1.ch1, cores: [hcpu], value: 1}
+  dma1_ch2: {kind: dma, id: dma1.ch2, cores: [hcpu], value: 2}
+  dma1_ch3: {kind: dma, id: dma1.ch3, cores: [hcpu], value: 3}
+  dma1_ch4: {kind: dma, id: dma1.ch4, cores: [hcpu], value: 4}
+  dma1_ch5: {kind: dma, id: dma1.ch5, cores: [hcpu], value: 5}
+  dma1_ch6: {kind: dma, id: dma1.ch6, cores: [hcpu], value: 6}
+  dma1_ch7: {kind: dma, id: dma1.ch7, cores: [hcpu], value: 7}
+  dma1_ch8: {kind: dma, id: dma1.ch8, cores: [hcpu], value: 8}

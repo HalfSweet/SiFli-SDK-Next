@@ -25,13 +25,19 @@ __attribute__((noinline, section(".ramfunc"))) static bool stop_clocks(void)
     const uint32_t csr = rcc->CSR;
     const uint32_t dll1 = rcc->DLL1CR;
     const uint32_t dll2 = rcc->DLL2CR;
+#if defined(SF32LB58X)
+    const uint32_t dll3 = rcc->DLL3CR;
+#endif
     const uint32_t acr = aon->ACR;
     const uint32_t hrc48 = acr & HPSYS_AON_ACR_HRC48_REQ;
     uint32_t n = POLLS;
 
     while (((gates & HPSYS_RCC_ENR2_MPI1) && (hwp_mpi1->SR & MPI_SR_BUSY)) ||
-#if defined(SF32LB57X)
+#if defined(SF32LB57X) || defined(SF32LB58X)
            ((gates & HPSYS_RCC_ENR2_MPI3) && (hwp_mpi3->SR & MPI_SR_BUSY)) ||
+#endif
+#if defined(SF32LB58X)
+           ((gates & HPSYS_RCC_ENR2_MPI4) && (hwp_mpi4->SR & MPI_SR_BUSY)) ||
 #endif
            ((gates & HPSYS_RCC_ENR2_MPI2) && (hwp_mpi2->SR & MPI_SR_BUSY))) {
         if (!--n) {
@@ -50,6 +56,9 @@ __attribute__((noinline, section(".ramfunc"))) static bool stop_clocks(void)
     __DSB();
     rcc->DLL1CR = dll1 & ~HPSYS_RCC_DLL1CR_EN;
     rcc->DLL2CR = dll2 & ~HPSYS_RCC_DLL2CR_EN;
+#if defined(SF32LB58X)
+    rcc->DLL3CR = dll3 & ~HPSYS_RCC_DLL3CR_EN;
+#endif
     aon->ISSR &= ~HPSYS_AON_ISSR_HP_ACTIVE;
     aon->PMR = LL_AON_PM_LIGHT << HPSYS_AON_PMR_MODE_Pos;
     __DSB();
@@ -74,10 +83,16 @@ __attribute__((noinline, section(".ramfunc"))) static bool stop_clocks(void)
     }
     rcc->DLL1CR = dll1;
     rcc->DLL2CR = dll2;
+#if defined(SF32LB58X)
+    rcc->DLL3CR = dll3;
+#endif
     for (n = 480; n; --n) { /* 10 us on HRC48, as HAL_RCC_HCPU_EnableDLL. */
         __NOP();
     }
     for (n = POLLS; ((dll1 & HPSYS_RCC_DLL1CR_EN) && !(rcc->DLL1CR & HPSYS_RCC_DLL1CR_READY)) ||
+#if defined(SF32LB58X)
+                    ((dll3 & HPSYS_RCC_DLL3CR_EN) && !(rcc->DLL3CR & HPSYS_RCC_DLL3CR_READY)) ||
+#endif
                     ((dll2 & HPSYS_RCC_DLL2CR_EN) && !(rcc->DLL2CR & HPSYS_RCC_DLL2CR_READY));) {
         if (!--n) {
             goto reset;
@@ -141,7 +156,7 @@ static sf_err_t enter(uint32_t wanted, uint32_t *woke)
         /* HXT48 needs 2 ms to settle. The reset default of 1 ms is too short.
          * See HAL_PMU_Init. The setting affects only later oscillator starts. */
         ll_pmuc_hxt48_set_dly(hwp_pmuc, PMUC_HXT_CR3_DLY_Msk >> PMUC_HXT_CR3_DLY_Pos);
-#if defined(SF32LB57X)
+#if defined(SF32LB57X) || defined(SF32LB58X)
         ll_rcc_dbg_sysclk_swlp_enable(hwp_hpsys_rcc); /* As HAL_RCC_Init. */
 #endif
         const uint32_t systick = SysTick->CTRL;

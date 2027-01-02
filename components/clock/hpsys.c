@@ -1,21 +1,10 @@
-/* The steps shared by SF32LB52x and SF32LB57x. See HAL_RCC_HCPU_ConfigHCLK and
- * bf0_sys_cfg_sf32lb5?x.c in SiFli-SDK. */
+/* The steps shared by SF32LB52x, SF32LB57x and SF32LB58x. See HAL_RCC_HCPU_ConfigHCLK. */
 #include "components/clock/chip.h"
-#include "components/clock/gate.h"
 #include "components/cmsis/cm33.h"
-#include "ll_efuse.h"
 #include "ll_hpsys_aon.h"
-#include "ll_hpsys_cfg.h"
-#include "ll_pmuc.h"
 #ifdef SF_CLOCK_XIP
 #include "components/clock/nor.h"
 #endif
-
-/* The LDO code comes from the eFuse of each chip, 0 before the first change. */
-static struct {
-    const uint8_t buck;
-    uint8_t ldo;
-} supplies[] = {[SF_CLOCK_S0] = {.buck = 0xd}, [SF_CLOCK_S1] = {.buck = 0xf}};
 
 uint32_t sf_clock_hw_mask(void)
 {
@@ -37,37 +26,8 @@ void sf_clock_hw_rates(sf_clock_rates_t *out)
                               ll_rcc_get_pclk_freq(rcc), ll_rcc_get_pclk2_freq(rcc)};
 }
 
-static bool read_trim(void)
-{
-    sf_clock_enable(SF_GATE_EFUSEC);
-    const uint32_t saved = sf_clock_chip_trim_begin();
-    /* Start with an explicit read-only command. */
-    ll_efuse_clear_done(hwp_efusec);
-    WRITE_REG(hwp_efusec->CR, (LL_EFUSE_BANK_1 << EFUSEC_CR_BANKSEL_Pos) |
-                                  (LL_EFUSE_MODE_READ << EFUSEC_CR_MODE_Pos));
-    ll_efuse_start(hwp_efusec);
-    unsigned n = SF_CLOCK_POLLS;
-    while (!ll_efuse_is_done(hwp_efusec) && --n) {
-    }
-    ll_efuse_clear_done(hwp_efusec);
-    sf_clock_chip_trim_end(saved);
-    const uint32_t trim = ll_efuse_read_word(hwp_efusec, LL_EFUSE_BANK_1, 0);
-    const uint32_t s0 = (trim >> 4) & 0xf;
-    const uint32_t s1 = (ll_efuse_read_word(hwp_efusec, LL_EFUSE_BANK_1, 3) >> 12) & 0xf;
-    if (!n || !s0 || !s1) {
-        return false;
-    }
-    MODIFY_REG(hwp_pmuc->BUCK_CR1, PMUC_BUCK_CR1_BG_BUF_VOS_TRIM | PMUC_BUCK_CR1_BG_BUF_VOS_POLAR,
-               ((trim & 7u) << PMUC_BUCK_CR1_BG_BUF_VOS_TRIM_Pos) |
-                   (((trim >> 3) & 1u) << PMUC_BUCK_CR1_BG_BUF_VOS_POLAR_Pos));
-    supplies[SF_CLOCK_S0].ldo = (uint8_t)s0;
-    supplies[SF_CLOCK_S1].ldo = (uint8_t)s1;
-    return true;
-}
-
 sf_err_t sf_clock_hw_check(void)
 {
-    HPSYS_RCC_TypeDef *rcc = hwp_hpsys_rcc;
     sf_err_t err = sf_clock_chip_check();
     if (err != SF_OK) {
         return err;
@@ -78,31 +38,20 @@ sf_err_t sf_clock_hw_check(void)
         return SF_ERR_INVALID_STATE;
     }
 #endif
-    if (ll_rcc_get_sys_clock_source(rcc) == LL_RCC_SYS_CLKSRC_HRC48 ||
-        ll_rcc_get_peri_clock_source(rcc) != LL_RCC_PERI_CLKSRC_HXT48 ||
-        !ll_aon_hxt48_is_ready(hwp_hpsys_aon) ||
-        (hwp_hpsys_cfg->SYSCR & HPSYS_CFG_SYSCR_LDO_VSEL)) {
-        return SF_ERR_INVALID_STATE;
-    }
-    return supplies[SF_CLOCK_S1].ldo || read_trim() ? SF_OK : SF_ERR_IO;
+    return sf_clock_chip_supply_ready();
 }
 
-sf_err_t sf_clock_hw_supply(sf_clock_supply_t supply)
+bool sf_clock_hw_needs_switch(const sf_clock_point_t *next)
 {
-    const uint32_t buck = supplies[supply].buck, ldo = supplies[supply].ldo;
-    const uint32_t old_buck = ll_pmuc_get_buck_vout(hwp_pmuc);
-    const uint32_t old_ldo = ll_pmuc_get_hpsys_vout(hwp_pmuc);
-    if (old_buck == buck && old_ldo == ldo) {
-        return SF_OK;
-    }
-    MODIFY_REG(hwp_pmuc->BUCK_VOUT, PMUC_BUCK_VOUT_VOUT, buck << PMUC_BUCK_VOUT_VOUT_Pos);
-    ll_pmuc_set_hpsys_vout(hwp_pmuc, ldo);
-    if (buck > old_buck || ldo > old_ldo) {
-        sf_clock_wait_us(250);
-    }
-    return ll_pmuc_get_buck_vout(hwp_pmuc) == buck && ll_pmuc_get_hpsys_vout(hwp_pmuc) == ldo
-               ? SF_OK
-               : SF_ERR_IO;
+    (void)next;
+    HPSYS_RCC_TypeDef *rcc = hwp_hpsys_rcc;
+    return ll_rcc_get_sys_clock_source(rcc) == LL_RCC_SYS_CLKSRC_HRC48 ||
+           ll_rcc_get_peri_clock_source(rcc) != LL_RCC_PERI_CLKSRC_HXT48;
+}
+
+sf_err_t sf_clock_hw_prepare_source(void)
+{
+    return sf_clock_chip_ensure_hxt48();
 }
 
 sf_err_t sf_clock_hw_start(const sf_clock_point_t *point)
@@ -153,6 +102,9 @@ void sf_clock_hw_switch(const sf_clock_point_t *point, uint32_t old_hz)
 {
     HPSYS_RCC_TypeDef *rcc = hwp_hpsys_rcc;
     uint32_t tick;
+    if (ll_rcc_get_peri_clock_source(rcc) != LL_RCC_PERI_CLKSRC_HXT48) {
+        ll_rcc_set_peri_clock_source(rcc, LL_RCC_PERI_CLKSRC_HXT48);
+    }
     if (point->source == SF_CLOCK_DLL1) {
         ll_rcc_set_apb1_div(rcc, point->pdiv1);
         ll_rcc_set_apb2_div(rcc, point->pdiv2);
@@ -177,25 +129,38 @@ void sf_clock_hw_switch(const sf_clock_point_t *point, uint32_t old_hz)
     }
 }
 
+static uint32_t dll_hz(uint32_t cr)
+{
+    if (!(cr & HPSYS_RCC_DLL2CR_EN)) {
+        return 0u;
+    }
+    const uint32_t hz = (_FLD2VAL(HPSYS_RCC_DLL2CR_STG, cr) + 1u) * 24000000u;
+    return cr & HPSYS_RCC_DLL2CR_OUT_DIV2_EN ? hz / 2u : hz;
+}
+
 uint32_t sf_clock_hw_dll2_hz(void)
 {
-    const uint32_t cr = hwp_hpsys_rcc->DLL2CR;
-    if (!(cr & HPSYS_RCC_DLL2CR_EN)) {
-        return 0;
-    }
-    const uint32_t hz = (_FLD2VAL(HPSYS_RCC_DLL2CR_STG, cr) + 1) * 24000000u;
-    return cr & HPSYS_RCC_DLL2CR_OUT_DIV2_EN ? hz / 2 : hz;
+    return dll_hz(hwp_hpsys_rcc->DLL2CR);
 }
 
 sf_err_t sf_clock_hw_dll2_start(uint32_t hz)
 {
+#ifdef SF32LB58X
+    /* SF32LB58x supports up to 336 MHz DLL2 (168 MHz DDR x16 HPI PSRAM). */
+    const uint32_t max_hz = 336000000u;
+#else
     /* 288 MHz is the limit on S0. */
-    if (hz % 24000000 || hz < 48000000 || hz > 288000000) {
+    const uint32_t max_hz = 288000000u;
+#endif
+    if (hz % 24000000u || hz < 48000000u || hz > max_hz) {
         return SF_ERR_NOT_SUPPORTED;
     }
-    if (!ll_aon_hxt48_is_ready(hwp_hpsys_aon) ||
-        (hwp_hpsys_cfg->SYSCR & HPSYS_CFG_SYSCR_LDO_VSEL)) {
+    if (!sf_clock_chip_dll2_ready()) {
         return SF_ERR_INVALID_STATE;
+    }
+    sf_err_t err = sf_clock_chip_ensure_hxt48();
+    if (err != SF_OK) {
+        return err;
     }
     return sf_clock_start_dll(LL_RCC_DLL_INDEX_2, hz) ? SF_OK : SF_ERR_TIMEOUT;
 }
@@ -203,4 +168,42 @@ sf_err_t sf_clock_hw_dll2_start(uint32_t hz)
 void sf_clock_hw_dll2_stop(void)
 {
     ll_rcc_dll_disable(hwp_hpsys_rcc, LL_RCC_DLL_INDEX_2);
+}
+
+uint32_t sf_clock_hw_dll3_hz(void)
+{
+#ifdef SF32LB58X
+    _Static_assert(HPSYS_RCC_DLL3CR_EN == HPSYS_RCC_DLL2CR_EN &&
+                       HPSYS_RCC_DLL3CR_STG_Msk == HPSYS_RCC_DLL2CR_STG_Msk &&
+                       HPSYS_RCC_DLL3CR_STG_Pos == HPSYS_RCC_DLL2CR_STG_Pos &&
+                       HPSYS_RCC_DLL3CR_OUT_DIV2_EN == HPSYS_RCC_DLL2CR_OUT_DIV2_EN,
+                   "DLL3CR layout matches DLL2CR");
+    return dll_hz(hwp_hpsys_rcc->DLL3CR);
+#else
+    return 0u;
+#endif
+}
+
+sf_err_t sf_clock_hw_dll3_start(uint32_t hz)
+{
+#ifdef SF32LB58X
+    if (hz % 24000000u || hz < 48000000u || hz > 288000000u) {
+        return SF_ERR_NOT_SUPPORTED;
+    }
+    sf_err_t err = sf_clock_chip_ensure_hxt48();
+    if (err != SF_OK) {
+        return err;
+    }
+    return sf_clock_start_dll(LL_RCC_DLL_INDEX_3, hz) ? SF_OK : SF_ERR_TIMEOUT;
+#else
+    (void)hz;
+    return SF_ERR_NOT_SUPPORTED;
+#endif
+}
+
+void sf_clock_hw_dll3_stop(void)
+{
+#ifdef SF32LB58X
+    ll_rcc_dll_disable(hwp_hpsys_rcc, LL_RCC_DLL_INDEX_3);
+#endif
 }

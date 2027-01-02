@@ -27,6 +27,7 @@ extern const size_t sf_psram_count;
 
 bool sf_psram_validate(const sf_psram_config_t *configs, size_t count);
 bool sf57_psram_start(const sf_psram_config_t *cfg, uint16_t *id);
+bool sf58_psram_start(const sf_psram_config_t *cfg, uint16_t *id);
 
 #ifdef __cplusplus
 }
