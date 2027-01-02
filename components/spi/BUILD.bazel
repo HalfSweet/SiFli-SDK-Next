@@ -16,6 +16,7 @@ cc_library(
     ] + select({
         "//components/soc/sf32lb52x": ["sf32lb52.c"],
         "//components/soc/sf32lb57x": ["sf32lb57.c"],
+        "//components/soc/sf32lb58x": ["sf32lb58.c"],
         "//conditions:default": [],
     }),
     hdrs = ["spi.h"],
@@ -26,6 +27,7 @@ cc_library(
     target_compatible_with = select({
         "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
         "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb58x": ["//components/soc:hcpu"],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
     visibility = ["//visibility:public"],

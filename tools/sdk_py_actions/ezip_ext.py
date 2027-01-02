@@ -12,7 +12,7 @@ EXTENSION_API_VERSION = 2
 MIN_SDK_VERSION = None
 
 FORMATS = ("auto", "rgb565", "argb8565", "rgb888", "argb8888", "l8", "a8", "al88")
-WINDOWS = {"sf32lb52x": 8192, "sf32lb57x": 2048}
+WINDOWS = {"sf32lb52x": 8192, "sf32lb57x": 2048, "sf32lb58x": 8192}
 
 
 def compress(

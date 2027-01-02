@@ -2,8 +2,8 @@
 #include "components/clock/clock.h"
 
 static struct sf_timer first, second;
-const sf_timer_controller_t sf_gptim1 = {hwp_gptim1, GPTIM1_IRQn, SF_GATE_GPTIM1, 1, &first};
-const sf_timer_controller_t sf_gptim2 = {hwp_gptim2, GPTIM2_IRQn, SF_GATE_GPTIM2, 2, &second};
+const sf_timer_controller_t sf_gptim1 = {hwp_gptim1, GPTIM1_IRQn, SF_GATE_GPTIM1, 1, false, &first};
+const sf_timer_controller_t sf_gptim2 = {hwp_gptim2, GPTIM2_IRQn, SF_GATE_GPTIM2, 2, true, &second};
 
 uint32_t sf_timer_input_hz(const sf_timer_controller_t *controller)
 {

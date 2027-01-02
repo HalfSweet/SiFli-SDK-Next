@@ -29,9 +29,19 @@ const sf_btim_controller_t sf_btim1 = {hwp_btim1, BTIM1_IRQn, SF_GATE_BTIM1, 0};
 const sf_btim_controller_t sf_btim2 = {hwp_btim2, BTIM2_IRQn, SF_GATE_BTIM2, 1};
 static struct sf_btim timers[2];
 
+static bool follows_pclk1(const sf_btim_controller_t *hw)
+{
+#if defined(SF32LB58X)
+    (void)hw;
+    return true;
+#else
+    return hw == &sf_btim1;
+#endif
+}
+
 static uint32_t input_hz(const sf_btim_controller_t *hw)
 {
-    if (hw == &sf_btim1) {
+    if (follows_pclk1(hw)) {
         return sf_clock_get_hz(SF_CLOCK_PCLK1);
     }
 #if defined(SF32LB52X)
@@ -75,10 +85,10 @@ static void clock_finish(void *user)
     sf_driver_port_unlock(&((sf_btim_handle_t)user)->port);
 }
 
-/* Also unlocks. BTIM2 has a fixed input clock. */
+/* Also unlocks. */
 static void release(sf_btim_handle_t timer)
 {
-    if (timer->controller == &sf_btim1) {
+    if (follows_pclk1(timer->controller)) {
         sf_clock_detach(&timer->clock);
     }
     sf_driver_port_unlock(&timer->port);
@@ -104,7 +114,7 @@ sf_err_t sf_btim_open(const sf_btim_controller_t *hw, const sf_btim_config_t *co
     /* The lock keeps the input clock from changing until the registers match it. */
     timer->clock = (sf_clock_client_t){clock_prepare, clock_apply, clock_finish, timer, NULL};
     err = sf_driver_port_lock(&timer->port, 0);
-    if (err == SF_OK && hw == &sf_btim1 && (err = sf_clock_attach(&timer->clock)) != SF_OK) {
+    if (err == SF_OK && follows_pclk1(hw) && (err = sf_clock_attach(&timer->clock)) != SF_OK) {
         sf_driver_port_unlock(&timer->port);
     }
     if (err != SF_OK) {

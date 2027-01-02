@@ -7,8 +7,13 @@ typedef struct {
     void *user;
 } handler_t;
 
-/* Two 32-bit banks. Linking polling I/O alone omits this entire translation unit. */
+/* Two 32-bit banks on SF52/57, three on SF58. Linking polling I/O alone omits
+ * this entire translation unit. */
+#ifdef LL_GPIO1_BANK2
+static handler_t handlers[96];
+#else
 static handler_t handlers[64];
+#endif
 
 sf_err_t sf_gpio_watch(sf_gpio_line_t line, sf_gpio_edge_t edge, sf_gpio_callback_t callback,
                        void *user)
@@ -57,7 +62,11 @@ sf_err_t sf_gpio_unwatch(sf_gpio_line_t line)
     ll_gpio_bank_disable_irq(bank, bit);
     ll_gpio_bank_clear_irq_pending(bank, bit);
     handlers[line.index] = (handler_t){0};
-    if (!(LL_GPIO1_BANK0->IER | LL_GPIO1_BANK1->IER)) {
+    uint32_t active_ier = LL_GPIO1_BANK0->IER | LL_GPIO1_BANK1->IER;
+#ifdef LL_GPIO1_BANK2
+    active_ier |= LL_GPIO1_BANK2->IER;
+#endif
+    if (!active_ier) {
         NVIC_DisableIRQ(GPIO1_IRQn);
         NVIC_ClearPendingIRQ(GPIO1_IRQn);
     }
@@ -84,4 +93,7 @@ void GPIO1_IRQHandler(void)
 {
     dispatch(LL_GPIO1_BANK0, 0);
     dispatch(LL_GPIO1_BANK1, 32);
+#ifdef LL_GPIO1_BANK2
+    dispatch(LL_GPIO1_BANK2, 64);
+#endif
 }

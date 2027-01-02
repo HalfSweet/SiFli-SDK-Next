@@ -12,6 +12,7 @@ cc_library(
 TARGET = select({
     "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
     "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+    "//components/soc/sf32lb58x": ["//components/soc:hcpu"],
     "//conditions:default": ["@platforms//:incompatible"],
 })
 

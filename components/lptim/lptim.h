@@ -11,7 +11,10 @@ extern "C" {
 
 typedef struct sf_lptim_controller sf_lptim_controller_t;
 extern const sf_lptim_controller_t sf_lptim1;
+#ifndef SF32LB58X
+/* On SF32LB58x, LPTIM2 resides in LPSYS AON (0x50041000) and is not exposed to HCPU. */
 extern const sf_lptim_controller_t sf_lptim2;
+#endif
 typedef struct sf_lptim *sf_lptim_handle_t;
 
 typedef enum {

@@ -65,6 +65,7 @@ def _compress(name, base, **kwargs):
         header = base + ".ezip.h",
         window = select({
             Label("//components/soc/sf32lb52x"): 8192,
+            Label("//components/soc/sf32lb58x"): 8192,
             "//conditions:default": 2048,
         }),
         visibility = ["//visibility:private"],
