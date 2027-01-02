@@ -119,6 +119,11 @@ configure(
 )
 
 configure(
+    name = "flash_stub_sf32lb57_usb_plan",
+    product = "//components/flash_stub/sf32lb57_usb:product.yaml",
+)
+
+configure(
     name = "ezip_plan",
     product = "//examples/ezip:product.yaml",
 )
