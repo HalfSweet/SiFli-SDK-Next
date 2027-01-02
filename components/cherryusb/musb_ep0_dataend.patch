@@ -1,0 +1,41 @@
+--- a/port/musb/usb_dc_musb.c
++++ b/port/musb/usb_dc_musb.c
+@@ -577,12 +577,17 @@
+ 
+     if (data_len == 0) {
+         if (ep_idx == 0x00) {
+-            if (g_musb_udc.setup.wLength == 0) {
++            if (g_musb_udc.setup.wLength != 0 &&
++                (g_musb_udc.setup.bmRequestType & USB_REQUEST_DIR_MASK) == USB_REQUEST_DIR_IN) {
++                usb_ep0_state = USB_EP0_STATE_IN_ZLP;
++                MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_TXRDY | MUSB_CSRL0_DATAEND);
++            } else {
++                /* handle_ep0() already drives RXRDYC|DATAEND for no-data and
++                 * OUT-data control transfers. Re-writing TXRDY|DATAEND here
++                 * leaves a stale DATAEND bit on MUSB that prematurely terminates
++                 * and stalls the next EP0 transfer. */
+                 usb_ep0_state = USB_EP0_STATE_IN_STATUS;
+-            } else {
+-                usb_ep0_state = USB_EP0_STATE_IN_ZLP;
+             }
+-            MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_TXRDY | MUSB_CSRL0_DATAEND);
+         } else {
+             MUSB_EP(ep_idx)->txcsrl = MUSB_TXCSRL_TXRDY;
+             MUSB_REGS->txie |= MUSB_TXIE_EP(ep_idx);
+@@ -734,10 +739,13 @@
+                 g_musb_udc.out_ep[0].xfer_buf += read_count;
+                 g_musb_udc.out_ep[0].actual_xfer_len += read_count;
+ 
+-                if (read_count < g_musb_udc.out_ep[0].ep_mps) {
++                if (g_musb_udc.out_ep[0].actual_xfer_len >= g_musb_udc.out_ep[0].xfer_len ||
++                    read_count < g_musb_udc.out_ep[0].ep_mps) {
+                     usbd_event_ep_out_complete_handler(0, 0x00, g_musb_udc.out_ep[0].actual_xfer_len);
+-                    MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_RXRDYC | MUSB_CSRL0_DATAEND);
+-                    usb_ep0_state = USB_EP0_STATE_IN_STATUS;
++                    if (usb_ep0_state != USB_EP0_STATE_STALL) {
++                        MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_RXRDYC | MUSB_CSRL0_DATAEND);
++                        usb_ep0_state = USB_EP0_STATE_IN_STATUS;
++                    }
+                 } else {
+                     MUSB_EP(ep_idx)->csrl0 = MUSB_CSRL0_RXRDYC;
+                 }

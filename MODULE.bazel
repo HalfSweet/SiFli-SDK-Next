@@ -56,6 +56,9 @@ use_repo(lvgl, "lvgl_src")
 littlefs = use_extension("//components/littlefs:extensions.bzl", "littlefs")
 use_repo(littlefs, "littlefs")
 
+cherryusb = use_extension("//components/cherryusb:extensions.bzl", "cherryusb")
+use_repo(cherryusb, "cherryusb_src")
+
 coremark = use_extension("//components/coremark:extensions.bzl", "coremark")
 use_repo(coremark, "eembc_coremark")
 

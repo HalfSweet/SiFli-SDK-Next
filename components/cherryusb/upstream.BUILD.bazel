@@ -1,0 +1,54 @@
+"""CherryUSB device stack, class drivers and MUSB controller port."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "headers",
+    hdrs = glob([
+        "common/*.h",
+        "core/*.h",
+        "class/**/*.h",
+        "port/musb/*.h",
+    ]),
+    includes = [
+        "class/audio",
+        "class/cdc",
+        "class/dfu",
+        "class/hid",
+        "class/midi",
+        "class/msc",
+        "class/printer",
+        "class/vendor",
+        "class/video",
+        "common",
+        "core",
+        "port/musb",
+    ],
+)
+
+filegroup(
+    name = "device_sources",
+    srcs = ["core/usbd_core.c"],
+)
+
+filegroup(
+    name = "cdc_acm_sources",
+    srcs = ["class/cdc/usbd_cdc_acm.c"],
+)
+
+filegroup(
+    name = "hid_sources",
+    srcs = ["class/hid/usbd_hid.c"],
+)
+
+filegroup(
+    name = "msc_sources",
+    srcs = ["class/msc/usbd_msc.c"],
+)
+
+filegroup(
+    name = "musb_dc_sources",
+    srcs = ["port/musb/usb_dc_musb.c"],
+)

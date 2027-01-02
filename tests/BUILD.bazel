@@ -58,6 +58,11 @@ test_suite(
     tests = ["//components/secboot:secboot_test"],
 )
 
+test_suite(
+    name = "usb",
+    tests = ["//components/cherryusb:cherryusb_test"],
+)
+
 py_test(
     name = "products_test",
     size = "small",

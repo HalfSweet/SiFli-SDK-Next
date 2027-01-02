@@ -1,0 +1,96 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//bazel:native_config.bzl", "native_config")
+
+exports_files([
+    "musb_ep0_dataend.patch",
+    "upstream.BUILD.bazel",
+])
+
+native_config(header = "defaults/usb_config.h")
+
+# Upstream CherryUSB sources are compiled with narrow warning suppressions only.
+_UPSTREAM_COPTS = [
+    "-Wno-unused-parameter",
+    "-Wno-sign-compare",
+]
+
+cc_library(
+    name = "device",
+    srcs = ["@cherryusb_src//:device_sources"],
+    copts = _UPSTREAM_COPTS,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":config",
+        "@cherryusb_src//:headers",
+    ],
+)
+
+cc_library(
+    name = "cdc_acm",
+    srcs = ["@cherryusb_src//:cdc_acm_sources"],
+    copts = _UPSTREAM_COPTS,
+    visibility = ["//visibility:public"],
+    deps = [":device"],
+)
+
+cc_library(
+    name = "hid",
+    srcs = ["@cherryusb_src//:hid_sources"],
+    copts = _UPSTREAM_COPTS,
+    visibility = ["//visibility:public"],
+    deps = [":device"],
+)
+
+cc_library(
+    name = "msc",
+    srcs = ["@cherryusb_src//:msc_sources"],
+    copts = _UPSTREAM_COPTS,
+    visibility = ["//visibility:public"],
+    deps = [":device"],
+)
+
+cc_library(
+    name = "musb_dc",
+    srcs = ["@cherryusb_src//:musb_dc_sources"],
+    copts = _UPSTREAM_COPTS,
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [":device"],
+)
+
+cc_library(
+    name = "musb",
+    srcs = ["port/musb_sifli.c"],
+    implementation_deps = [
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//visibility:public"],
+    deps = [
+        ":device",
+        ":musb_dc",
+    ],
+    # Ensure USBC_IRQHandler overrides the weak startup vector.
+    alwayslink = True,
+)
+
+cc_test(
+    name = "cherryusb_test",
+    size = "small",
+    srcs = ["cherryusb_test.c"],
+    target_compatible_with = select({
+        "@platforms//os:none": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":cdc_acm"],
+)
