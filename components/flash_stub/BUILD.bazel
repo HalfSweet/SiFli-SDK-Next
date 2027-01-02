@@ -61,3 +61,29 @@ cc_library(
     # The core calls back into this library.
     alwayslink = True,
 )
+
+# USB CDC-ACM variant backed by CherryUSB and the SiFli MUSB controller port.
+cc_library(
+    name = "firmware_usb",
+    srcs = [
+        "link_usb.c",
+        "nor.c",
+    ],
+    implementation_deps = [
+        "//components/cherryusb:cdc_acm",
+        "//components/cherryusb:musb",
+        "//components/clock",
+        "//components/cmsis",
+        "//components/gpio",
+        "//components/ll",
+        "//components/pinmux",
+    ],
+    target_compatible_with = select({
+        "//components/soc/sf32lb52x": ["//components/soc:hcpu"],
+        "//components/soc/sf32lb57x": ["//components/soc:hcpu"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    visibility = ["//components/flash_stub:__subpackages__"],
+    deps = [":core"],
+    alwayslink = True,
+)

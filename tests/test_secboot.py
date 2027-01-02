@@ -284,7 +284,7 @@ class SdkCliTests(unittest.TestCase):
         self.assertIn("secboot (builtin)", report.loaded)
         self.assertEqual(
             set(cli.commands["secboot"].commands),
-            {"sign-dfu", "verify-dfu", "sign-append", "verify-append"},
+            {"sign-dfu", "verify-dfu", "sign-append", "verify-append", "boot-ram"},
         )
 
     def test_dfu_sign_and_verify_cli_round_trip(self):

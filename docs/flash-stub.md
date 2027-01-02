@@ -1,12 +1,12 @@
 # Flash Stub
 
-[`components/flash_stub`](../components/flash_stub/) is a small program that a host loads into SRAM through the UART debug interface to read, erase and program the NOR flash. It needs no firmware on the chip and works on a board with blank flash. The host side is the `turbo` module of `sftool`.
+[`components/flash_stub`](../components/flash_stub/) is a small program that a host loads into SRAM through the UART debug interface or the SF32LB57x Boot ROM USB DFU path to read, erase and program the NOR flash. It needs no firmware on the chip and works on a board with blank flash. The UART host side is the `turbo` module of `sftool`; the SF32LB57x USB host side lives in [`tools/usb_dfu57.py`](../tools/usb_dfu57.py) and [`tools/stub_client.py`](../tools/stub_client.py).
 
 | Property | Value |
 | --- | --- |
 | Chips | SF32LB52x with NOR on MPI2 (`0x12000000`), SF32LB57x with NOR on MPI2 (`0x12000000`) or MPI3 (`0x14000000`) |
-| UART | USART1 on the debug pads, 1 Mbaud at the start and up to 6 Mbaud |
-| Image | About 18 KB, loaded at `0x20010000` |
+| Transports | USART1 on the debug pads (1–6 Mbaud), or USB CDC-ACM (`VID=0x38F4`, `PID=0x0001`, `bcdDevice=0x0200`) built on [`//components/cherryusb`](../components/cherryusb/) for SF32LB57x |
+| Image | About 18 KB (UART) or 24 KB (USB), loaded at `0x20010000` |
 | Compression | LZMA with a dictionary of up to 248 KiB and an optional filter for Thumb code |
 | Verification | SHA-256 of every 4 KiB sector, calculated by the chip |
 
@@ -15,11 +15,26 @@
 ```sh
 bazel build //components/flash_stub/sf32lb52:firmware //components/flash_stub/sf32lb57:firmware
 bazel build //components/flash_stub/sf32lb57:app_sign
+bazel build //components/flash_stub/sf32lb57_usb:firmware //components/flash_stub/sf32lb57_usb:app_sign
 ```
 
-The image of each series is `app.bin` in the output directory of its package, for example `.sdk/bazel-bin/components/flash_stub/sf32lb57/app.bin`. It starts with the vector table. `sftool` embeds these two files as `turbo_52X.bin` and `turbo_57X.bin`.
+The image of each series is `app.bin` in the output directory of its package, for example `.sdk/bazel-bin/components/flash_stub/sf32lb57/app.bin` or `.sdk/bazel-bin/components/flash_stub/sf32lb57_usb/app.bin`. It starts with the vector table. `sftool` embeds the two UART images as `turbo_52X.bin` and `turbo_57X.bin`.
 
-`//components/flash_stub/sf32lb57:app_sign` signs the SF32LB57x `app.bin` into `app_sign.bin` using the [SF32LB57x AES-256-CMAC DFU format](secboot.md) and the default Boot ROM development root key (`SECEN == 0`).
+`//components/flash_stub/sf32lb57:app_sign` and `//components/flash_stub/sf32lb57_usb:app_sign` sign `app.bin` into `app_sign.bin` using the [SF32LB57x AES-256-CMAC DFU format](secboot.md) and the default Boot ROM development root key (`SECEN == 0`).
+
+## USB download on SF32LB57x
+
+To program an SF32LB57x XIP product over USB without `sftool`:
+
+```sh
+sdk.py flash sf32lb57_lcd_lvgl --interface usb --port DEVICE
+# Auto-detect when a single SF32LB57x USB CDC device is attached
+sdk.py flash sf32lb57_lcd_lvgl --interface usb
+# Use a pre-built stub or a custom 32-byte AES-256 root key
+sdk.py flash sf32lb57_lcd_lvgl --interface usb --stub app_sign.bin --root-key root_key.bin
+```
+
+The host uploads the signed `sf32lb57_usb:app_sign` image to `0x20010000` over the SF32LB57x Boot ROM USB DFU protocol (`dfu_recv <len>\r`, `DFU_CONFIG_BOOT_PATCH_ADDR`, `DFU_IMG_HDR_ENC`, `DFU_IMG_BODY_ENC`, `DFU_END`). When the stub starts, it detaches the Boot ROM USB session, raises HCLK to 240 MHz, and re-enumerates over CherryUSB CDC-ACM (`bcdDevice=0x0200`). The host then runs the same COBS/CRC-32/LZMA flash stub protocol to differentially program and SHA-256-verify NOR before issuing `RESET`.
 
 ## Load the stub
 

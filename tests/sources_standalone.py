@@ -27,7 +27,10 @@ class StandaloneSourcesTest(unittest.TestCase):
         self.addCleanup(bazel, "shutdown", cwd=self.project)
 
     def build(self, *examples):
-        targets = [f"@sifli_sdk//examples/{name}:firmware" for name in examples]
+        targets = [
+            name if name.startswith("@") else f"@sifli_sdk//examples/{name}:firmware"
+            for name in examples
+        ]
         try:
             bazel("build", "//:firmware", *targets, cwd=self.project, log=True)
         except subprocess.CalledProcessError as exc:
@@ -88,11 +91,19 @@ coremark = use_extension("@sifli_sdk//components/coremark:extensions.bzl", "core
 coremark.release(version = "1.02")
 bluetooth = use_extension("@sifli_sdk//components/bluetooth:extensions.bzl", "bluetooth")
 bluetooth.release(version = "a057d208d7395567ed1bd8cbca8d29cc9b5df255")
+cherryusb = use_extension("@sifli_sdk//components/cherryusb:extensions.bzl", "cherryusb")
+cherryusb.release(version = "1.7.0")
 picolibc = use_extension("@sifli_sdk//toolchains:picolibc.bzl", "picolibc")
 picolibc.release(version = "1.8.12", patches = ["//:sysroot.patch"])
 """)
-        # Exercise both consumers of SiFli-Bluetooth and the separate CMSIS + RTX ports.
-        mixed = self.build("rtx", "sf32lb57_lcd_coremark", "sf32lb57_lcd_ble", "sf32lb57_lcd_gatt")
+        # Exercise both consumers of SiFli-Bluetooth, CherryUSB and the separate CMSIS + RTX ports.
+        mixed = self.build(
+            "rtx",
+            "sf32lb57_lcd_coremark",
+            "sf32lb57_lcd_ble",
+            "sf32lb57_lcd_gatt",
+            "@sifli_sdk//components/flash_stub/sf32lb57_usb:firmware",
+        )
         self.assertEqual(header.read_bytes(), checkout, "local patch modified the checkout")
         self.assertEqual(installed_header.read_bytes(), unmodified)
         self.assertEqual(pico_header.read_bytes(), b"/* Private sysroot */\n" + unmodified)

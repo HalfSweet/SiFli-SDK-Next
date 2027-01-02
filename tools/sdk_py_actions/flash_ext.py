@@ -37,10 +37,29 @@ def register(registry: CommandRegistry):
     registry.command(
         "flash",
         program,
-        help="Program and verify an SF32LB57 NOR product with sftool.",
+        help="Program and verify a NOR product via UART (sftool) or SF32LB57x USB flash stub.",
         arguments=[PRODUCT],
         options=[
             PORT,
+            {
+                "names": ["--interface"],
+                "type": click.Choice(["uart", "usb"], case_sensitive=False),
+                "default": "uart",
+                "show_default": True,
+                "help": "Download interface: uart (sftool) or usb (SF32LB57x signed CherryUSB flash stub).",
+            },
+            {
+                "names": ["--stub"],
+                "type": click.Path(exists=True, dir_okay=False, path_type=Path),
+                "default": None,
+                "help": "Signed SF32LB57x USB flash stub binary (defaults to building sf32lb57_usb:app_sign).",
+            },
+            {
+                "names": ["--root-key"],
+                "type": click.Path(exists=True, dir_okay=False, path_type=Path),
+                "default": None,
+                "help": "32-byte AES-256 root key for signing/verifying the SF32LB57x USB flash stub.",
+            },
             {
                 "names": ["--dry-run"],
                 "is_flag": True,
@@ -125,6 +144,9 @@ def program(
     sdk_ctx,
     product,
     port,
+    interface,
+    stub,
+    root_key,
     dry_run,
     baseline,
     backup,
@@ -135,8 +157,17 @@ def program(
     preset,
     mode,
 ):
-    if bool(port) == bool(dry_run):
-        raise click.UsageError("Specify exactly one of --port DEVICE or --dry-run")
+    interface = interface.lower()
+    if interface == "uart":
+        if stub is not None or root_key is not None:
+            raise click.UsageError("--stub and --root-key require --interface usb")
+        if bool(port) == bool(dry_run):
+            raise click.UsageError("Specify exactly one of --port DEVICE or --dry-run")
+    else:
+        if port and dry_run:
+            raise click.UsageError("Specify at most one of --port DEVICE or --dry-run")
+        if show_console:
+            raise click.UsageError("--monitor requires --interface uart")
     if dry_run and show_console:
         raise click.UsageError("--monitor requires --port DEVICE")
     if sum(map(bool, (app_only, backup, baseline))) > 1:
@@ -163,6 +194,10 @@ def program(
         baseline,
         backup=backup,
         app_only=app_only,
+        interface=interface,
+        stub=stub,
+        root_key=root_key,
+        toolchain=toolchain,
         preset=preset,
         target=target,
         mode=mode,

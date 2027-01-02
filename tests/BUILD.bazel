@@ -46,9 +46,12 @@ py_test(
         "//components/flash_stub/sf32lb52:firmware",
         "//components/flash_stub/sf32lb57:app_sign",
         "//components/flash_stub/sf32lb57:firmware",
+        "//components/flash_stub/sf32lb57_usb:app_sign",
+        "//components/flash_stub/sf32lb57_usb:firmware",
     ],
     deps = [
         "//components/secboot:format",
+        "@host_deps//pyelftools",
         "@rules_python//python/runfiles",
     ],
 )
@@ -56,6 +59,11 @@ py_test(
 test_suite(
     name = "secboot",
     tests = ["//components/secboot:secboot_test"],
+)
+
+test_suite(
+    name = "usb",
+    tests = ["//components/cherryusb:cherryusb_test"],
 )
 
 py_test(

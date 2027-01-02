@@ -1,0 +1,10 @@
+# The part supplies the register map. The image runs on every SF32LB57x.
+format: 1
+part: sf32lb57gyd7n6
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    peripherals: [usbc]
+    components:
+      startup: {}

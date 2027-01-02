@@ -54,6 +54,7 @@
 #include "regs/sd.h"
 #include "regs/spi.h"
 #include "regs/trng.h"
+#include "regs/usbc_x.h"
 #include "regs/wdt.h"
 
 #define HPSYS_RCC_BASE         0x50000000
@@ -72,6 +73,7 @@
 #define MPI3_BASE              0x50043000
 #define SDMMC1_BASE            0x50045000
 #define SDMMC2_BASE            0x50046000
+#define USBC_BASE              0x50047000
 #define CRC1_BASE              0x50048000
 #define DMAC1_BASE             0x50081000
 #define GPDMA1_BASE            DMAC1_BASE
@@ -180,6 +182,7 @@
 #define hwp_lcdc1              ((LCD_IF_TypeDef *)LCDC1_BASE)
 #define hwp_sdmmc1             ((SD_TypeDef *)SDMMC1_BASE)
 #define hwp_sdmmc2             ((SD_TypeDef *)SDMMC2_BASE)
+#define hwp_usbc               ((USBC_X_Typedef *)USBC_BASE)
 #define hwp_aes_acc            ((AES_ACC_TypeDef *)AES_BASE)
 #define hwp_gpio1              ((GPIO1_TypeDef *)GPIO1_BASE)
 #define hwp_pinmux1            ((HPSYS_PINMUX_TypeDef *)PINMUX1_BASE)

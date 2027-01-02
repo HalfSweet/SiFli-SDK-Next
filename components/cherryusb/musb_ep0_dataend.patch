@@ -1,0 +1,91 @@
+--- a/port/musb/usb_dc_musb.c
++++ b/port/musb/usb_dc_musb.c
+@@ -237,6 +237,11 @@
+ extern void usb_dc_low_level_init(uint8_t busid);
+ extern void usb_dc_low_level_deinit(uint8_t busid);
+ 
++__WEAK void usb_dc_musb_pend_irq(uint8_t busid)
++{
++    (void)busid;
++}
++
+ int usb_dc_init(uint8_t busid)
+ {
+     uint16_t offset = 0;
+@@ -577,12 +582,17 @@
+ 
+     if (data_len == 0) {
+         if (ep_idx == 0x00) {
+-            if (g_musb_udc.setup.wLength == 0) {
++            if (g_musb_udc.setup.wLength != 0 &&
++                (g_musb_udc.setup.bmRequestType & USB_REQUEST_DIR_MASK) == USB_REQUEST_DIR_IN) {
++                usb_ep0_state = USB_EP0_STATE_IN_ZLP;
++                MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_TXRDY | MUSB_CSRL0_DATAEND);
++            } else {
++                /* handle_ep0() already drives RXRDYC|DATAEND for no-data and
++                 * OUT-data control transfers. Re-writing TXRDY|DATAEND here
++                 * leaves a stale DATAEND bit on MUSB that prematurely terminates
++                 * and stalls the next EP0 transfer. */
+                 usb_ep0_state = USB_EP0_STATE_IN_STATUS;
+-            } else {
+-                usb_ep0_state = USB_EP0_STATE_IN_ZLP;
+-            }
+-            MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_TXRDY | MUSB_CSRL0_DATAEND);
++            }
+         } else {
+             MUSB_EP(ep_idx)->txcsrl = MUSB_TXCSRL_TXRDY;
+             MUSB_REGS->txie |= MUSB_TXIE_EP(ep_idx);
+@@ -662,6 +672,9 @@
+         }
+ #endif
+         MUSB_REGS->rxie |= MUSB_RXIE_EP(ep_idx);
++        if (MUSB_EP(ep_idx)->rxcsrl & MUSB_RXCSRL_RXRDY) {
++            usb_dc_musb_pend_irq(busid);
++        }
+     }
+     MUSB_REGS->epidx = old_ep_idx;
+     return 0;
+@@ -734,10 +747,13 @@
+                 g_musb_udc.out_ep[0].xfer_buf += read_count;
+                 g_musb_udc.out_ep[0].actual_xfer_len += read_count;
+ 
+-                if (read_count < g_musb_udc.out_ep[0].ep_mps) {
++                if (g_musb_udc.out_ep[0].actual_xfer_len >= g_musb_udc.out_ep[0].xfer_len ||
++                    read_count < g_musb_udc.out_ep[0].ep_mps) {
+                     usbd_event_ep_out_complete_handler(0, 0x00, g_musb_udc.out_ep[0].actual_xfer_len);
+-                    MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_RXRDYC | MUSB_CSRL0_DATAEND);
+-                    usb_ep0_state = USB_EP0_STATE_IN_STATUS;
++                    if (usb_ep0_state != USB_EP0_STATE_STALL) {
++                        MUSB_EP(ep_idx)->csrl0 = (MUSB_CSRL0_RXRDYC | MUSB_CSRL0_DATAEND);
++                        usb_ep0_state = USB_EP0_STATE_IN_STATUS;
++                    }
+                 } else {
+                     MUSB_EP(ep_idx)->csrl0 = MUSB_CSRL0_RXRDYC;
+                 }
+@@ -907,14 +923,20 @@
+         }
+     }
+ 
+-    rxis &= MUSB_REGS->rxie;
+-    for (ep_idx = 1; rxis && ep_idx < g_musb_udc.total_ep_num; ep_idx++) {
+-        if (rxis & MUSB_RXIS_EP(ep_idx)) {
++    uint32_t rxie = MUSB_REGS->rxie;
++    rxis &= rxie;
++    for (ep_idx = 1; ep_idx < g_musb_udc.total_ep_num; ep_idx++) {
++        if (!(rxie & MUSB_RXIE_EP(ep_idx))) {
++            continue;
++        }
++        MUSB_REGS->epidx = ep_idx;
++        if ((rxis & MUSB_RXIS_EP(ep_idx)) || (MUSB_EP(ep_idx)->rxcsrl & MUSB_RXCSRL_RXRDY)) {
+             struct musb_ep_state *state = &g_musb_udc.out_ep[ep_idx];
+ 
+-            MUSB_REGS->epidx = ep_idx;
+-            MUSB_REGS->rxis = MUSB_RXIS_EP(ep_idx);
+-            rxis &= ~MUSB_RXIS_EP(ep_idx);
++            if (rxis & MUSB_RXIS_EP(ep_idx)) {
++                MUSB_REGS->rxis = MUSB_RXIS_EP(ep_idx);
++                rxis &= ~MUSB_RXIS_EP(ep_idx);
++            }
+ #ifdef CONFIG_USB_MUSB_DMA_ENABLE
+             if (state->dma_active) {
+                 continue;

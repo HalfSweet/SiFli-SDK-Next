@@ -74,6 +74,7 @@ bindings:
   i2s2: {kind: peripheral, id: I2S2, cores: [hcpu], value: 2, symbol: sf_i2s2}
   pdm2: {kind: peripheral, id: PDM2, cores: [hcpu], value: 2, symbol: sf_pdm2}
   lcdc1: {kind: peripheral, id: LCDC1, cores: [hcpu], value: 1, symbol: sf_lcdc1}
+  usbc: {kind: peripheral, id: USBC, cores: [hcpu], value: 1}
   dma1_ch1: {kind: dma, id: dma1.ch1, cores: [hcpu], value: 1}
   dma1_ch2: {kind: dma, id: dma1.ch2, cores: [hcpu], value: 2}
   dma1_ch3: {kind: dma, id: dma1.ch3, cores: [hcpu], value: 3}

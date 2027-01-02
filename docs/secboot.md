@@ -70,6 +70,9 @@ sdk.py secboot verify-dfu app_sign.bin --json
 # Append and verify a trailing 16-byte AES-256-CMAC tag
 sdk.py secboot sign-append ftab.bin -o ftab_signed.bin --key root_key.bin
 sdk.py secboot verify-append ftab_signed.bin --key root_key.bin --extract ftab_raw.bin
+
+# Upload a signed DFU RAM image (such as the USB flash stub) over SF32LB57x Boot ROM USB DFU
+sdk.py secboot boot-ram app_sign.bin --port DEVICE --load-addr 0x20010000
 ```
 
 ---
@@ -94,7 +97,7 @@ cmac_append_sign(
 )
 ```
 
-Each rule produces `<name>.bin` by default (override with `out = "..."`). The SF32LB57x flash stub exposes [`//components/flash_stub/sf32lb57:app_sign`](../components/flash_stub/sf32lb57/BUILD.bazel) as a pre-wired DFU CMAC target.
+Each rule produces `<name>.bin` by default (override with `out = "..."`). The SF32LB57x flash stubs expose [`//components/flash_stub/sf32lb57:app_sign`](../components/flash_stub/sf32lb57/BUILD.bazel) and [`//components/flash_stub/sf32lb57_usb:app_sign`](../components/flash_stub/sf32lb57_usb/BUILD.bazel) as pre-wired DFU CMAC targets.
 
 ---
 

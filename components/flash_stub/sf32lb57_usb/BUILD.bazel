@@ -1,0 +1,28 @@
+load("@flash_stub_sf32lb57_usb_plan//:plan.bzl", "PLAN")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:application.bzl", "firmware_application", "firmware_image")
+load("//components/secboot:defs.bzl", "cmac_sign_dfu_image")
+
+exports_files(["product.yaml"])
+
+cc_library(
+    name = "usb_config",
+    hdrs = ["config/usb_config.h"],
+    strip_include_prefix = "config",
+    deps = ["//components/cherryusb:defaults"],
+)
+
+firmware_application(
+    app = firmware_image(
+        configs = {"//components/cherryusb:config": ":usb_config"},
+        entry = "//components/flash_stub:main.c",
+        deps = ["//components/flash_stub:firmware_usb"],
+    ),
+    plan = PLAN,
+)
+
+cmac_sign_dfu_image(
+    name = "app_sign",
+    src = ":app",
+    visibility = ["//visibility:public"],
+)
