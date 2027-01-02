@@ -1,0 +1,23 @@
+format: 1
+board: sf32lb58-core
+run_timeout_s: 100
+images:
+  app:
+    core: hcpu
+    runtime: baremetal
+    main_stack: 16384
+    components:
+      startup: {}
+      app_entry: {}
+      mpu:
+        policy: {data_cache: true}
+      psram:
+        primary: {controller: mpi1}
+        secondary: {controller: mpi2}
+      memory:
+        internal: {size: 16384}
+        psram_wb1: {region: primary, size: 8388608, cache: write_back, allocator: wb1}
+        psram_wb2: {region: secondary, size: 8388608, cache: write_back, allocator: wb2}
+        psram_dma: {region: primary, size: 4194304, cache: uncached, masters: [dmac1, extdma, lcdc, epic], reserved: true}
+      coremark:
+        benchmark: {iterations: 10000, optimization: Ofast}

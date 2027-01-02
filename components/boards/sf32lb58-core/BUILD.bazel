@@ -1,0 +1,84 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+constraint_value(
+    name = "sf32lb58-core",
+    constraint_setting = "//components/boards:board",
+)
+
+exports_files(["board.yaml"])
+
+TARGET = [
+    "//components/soc/sf32lb58x",
+    "//components/soc:hcpu",
+]
+
+cc_library(
+    name = "psram",
+    srcs = ["psram.c"],
+    implementation_deps = [
+        "//components/app_entry:psram_api",
+        "//components/clock",
+        "//components/cmsis",
+        "//components/ll",
+        "//components/psram",
+    ],
+    target_compatible_with = TARGET,
+    alwayslink = True,
+)
+
+cc_library(
+    name = "console",
+    srcs = ["console.c"],
+    hdrs = ["console.h"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = TARGET,
+    deps = ["//components/uart_driver"],
+)
+
+cc_library(
+    name = "i2c",
+    srcs = ["i2c.c"],
+    hdrs = ["i2c.h"],
+    implementation_deps = ["//components/pinmux"],
+    target_compatible_with = TARGET,
+    deps = ["//components/i2c_master"],
+)
+
+cc_library(
+    name = "runner_io",
+    srcs = ["runner_io.c"],
+    hdrs = [
+        "runner.h",
+        "runner_io.h",
+    ],
+    implementation_deps = [
+        "//components/cmsis",
+        "//components/fault",
+        "//components/log:api",
+        "//components/log:stdio",
+        "//components/uart",
+    ] + select({
+        "//components/console:enabled": ["//components/console"],
+        "//conditions:default": [],
+    }),
+    local_defines = select({
+        "//components/console:enabled": ["SF32LB58_CORE_SHARED_CONSOLE"],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = TARGET,
+    visibility = ["//visibility:private"],
+    deps = [":console"],
+)
+
+cc_library(
+    name = "runner",
+    srcs = ["runner.c"],
+    target_compatible_with = TARGET,
+    deps = [
+        ":runner_io",
+        "//components/app_entry:runner_api",
+    ],
+    alwayslink = True,
+)

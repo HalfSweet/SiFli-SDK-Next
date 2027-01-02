@@ -15,13 +15,13 @@ Choose a part number or a board in `product.yaml`. Add the drivers and board sup
 - **Silicon-Validated Hardware Abstraction**:
   - Machine-readable SoC metadata via **SiliconSchema** (pinmux, memory maps, SiP flash/PSRAM, package pinouts).
   - Configure pad functions and electrical settings from C with [Pinmux](docs/pinmux.md). The selected part determines which pads are available.
-  - Zero-overhead `static inline` register access via **SiFli LL** (`SF32LB52` and `SF32LB57`).
-  - Independent **I²C1–4** buses on the SF32LB52 and SF32LB57 HCPU support polling and cancellable interrupt transfers. The **SHT30** sensor and **AW9523** expander drivers use an open bus handle and a 7-bit address. Each device can inherit the bus speed or select 100 or 400 kHz.
-  - **SPI1–2** and **USART1–3** support polling, blocking DMA TX, one-shot asynchronous transfers and circular DMA. The SF32LB52 DMAC1 and SF32LB57 GPDMA1 provide eight channels each.
+  - Zero-overhead `static inline` register access via **SiFli LL** (`SF32LB52`, `SF32LB57` and `SF32LB58`).
+  - Independent **I²C1–4** buses on the SF32LB52, SF32LB57 and SF32LB58 HCPU support polling and cancellable interrupt transfers. The **SHT30** sensor and **AW9523** expander drivers use an open bus handle and a 7-bit address. Each device can inherit the bus speed or select 100 or 400 kHz.
+  - **SPI1–2** and **USART1–3** support polling, blocking DMA TX, one-shot asynchronous transfers and circular DMA. The SF32LB52/SF32LB58 DMAC1 and SF32LB57 GPDMA1 provide eight channels each.
   - **GPIO1** inputs, push-pull outputs and edge interrupts. [Other HCPU peripherals](docs/peripherals.md) include timers, PWM, input capture, [quadrature encoders](docs/capture.md#quadrature-encoders), RTC, the watchdog, hardware CRC, chip ID and hardware random bytes.
   - [Analog sampling](docs/analog.md) covers GPADC and die temperature. [Digital audio](docs/audio.md) supports PDM and I²S. [SD memory](docs/peripherals.md#sd-memory-cards) supports sector reads and writes over one or four data lines.
   - **[Programmable I/O](docs/ptm.md)** on the four PTM1 cores of SF32LB57, with a compiler for the PTM language, an assembler and FIFO access through DMA.
-  - **[Compressed images](docs/ezip.md)** for the EZIP decoder of SF32LB52 and SF32LB57. The build compresses PNG files and animations from GIF or APNG files. The decoder unpacks an image or a frame to memory while the CPU sleeps.
+  - **[Compressed images](docs/ezip.md)** for the EZIP decoder of SF32LB52, SF32LB57 and SF32LB58. The build compresses PNG files and animations from GIF or APNG files. The decoder unpacks an image or a frame to memory while the CPU sleeps.
   - **[Display and LVGL](docs/display.md)** use a common pixel interface for asynchronous QSPI transfers and DPI frame swaps. Both SF32LB57-LCD examples use double buffering. The drivers and LVGL also work independently. Each image can [supply its own `lv_conf.h`](docs/display.md#configure-lvgl) for the selected LVGL source.
 - **Memory, Cache, and External PSRAM Management**: Multi-pool **TLSF** dynamic memory allocator with capability-based and DMA-master-aware allocation, libc (`malloc`/`free`/`aligned_alloc`) interposition, a [default heap](docs/runtime-and-memory.md#default-heap) in the SRAM that an application leaves free, Armv8-M **MPU** and L1 cache policy validation, and **MPI1 PSRAM** initialization (HyperBus or Xccela) at 144 MHz.
 - **Dual-Core Bluetooth LE**: Build and embed LCPU Bluetooth controller ROM extensions inside HCPU NOR applications with RF calibration, hardware patch tables, IPC H4 HCI transport, a freestanding BLE beacon/scanner, and a full **Zephyr BLE Host** (GAP/GATT/ATT/L2CAP) running statically on FreeRTOS.
@@ -30,13 +30,14 @@ Choose a part number or a board in `product.yaml`. Add the drivers and board sup
 
 ## Supported Targets & Runtimes
 
-For a board-free SRAM image, set `part: sf32lb57gyd7n6` as in [minimal](examples/minimal/product.yaml), or use another supported SF32LB52 or SF32LB57 part. For a named target, set `board: sf32lb57-lcd`, `board: sf32lb52-lcd`, `board: mosaico`, `board: nano`, or `board: lab`. Choose exactly one of `part` and `board`.
+For a board-free SRAM image, set `part: sf32lb57gyd7n6` as in [minimal](examples/minimal/product.yaml), or use another supported SF32LB52, SF32LB57 or SF32LB58 part. For a named target, set `board: sf32lb57-lcd`, `board: sf32lb58-core`, `board: sf32lb52-lcd`, `board: mosaico`, `board: nano`, or `board: lab`. Choose exactly one of `part` and `board`.
 
 Each board keeps its [profile](components/boards/sf32lb57-lcd/board.yaml) and [BSP libraries](components/boards/sf32lb57-lcd/BUILD.bazel) in `components/boards/<board>/`. A project can describe [its own board](docs/build-and-configuration.md#authoring-a-project-board) in the same directory layout. Selecting a profile supplies build settings and leaves peripherals unopened. SF32LB57-LCD applications can link separate Bazel targets for I²C, RGB, external SPI, the digital microphone, SD cards, displays, PSRAM setup or the console. The BSP or application selects the wiring in C. See [Hardware & Silicon](docs/hardware-and-silicon.md) for handle ownership and wiring.
 
 | Board | SoC / Part | Cores & ABI | Supported Runtimes | Highlights |
 | --- | --- | --- | --- | --- |
 | **`sf32lb57-lcd`** (`SF32LB57-DevKit-LCD`) | `SF32LB57` (`SF32LB57GYD7N6`, N16R16) | HCPU (`aapcs_vfp`), LCPU (`aapcs_soft`) | HCPU: FreeRTOS, bare-metal, RTX5<br>LCPU: bare-metal | 16 MiB MPI2 NOR XIP, 16 MiB MPI1 PSRAM, 12–240 MHz HCLK, dual-core BLE, GPDMA1, SPI1, I²C1, USART1, AW9523 RGB LED |
+| **`sf32lb58-core`** (`SF32LB58-DevKit-Core`) | `SF32LB58` (`SF32LB586VDD36`) | HCPU (`aapcs_vfp`), LCPU (`aapcs_soft`) | HCPU: FreeRTOS, bare-metal, RTX5<br>LCPU: bare-metal | Dual 16 MiB MPI1/MPI2 x16 HPI PSRAM, 12–240 MHz HCLK, C-Bus ITCM, DMAC1, EXTDMA, USART1, I²C4 |
 | **`mosaico`** (Mosaico core board) | `SF32LB57` (`SF32LB57EYBBN6`) | HCPU (`aapcs_vfp`) | FreeRTOS, bare-metal, RTX5 | 16 MiB MPI3 NOR XIP, 12–240 MHz HCLK, 480 × 480 CO5300 panel, I²C2, USART1, TCA9555 power control |
 | **`sf32lb52-lcd`** (`SF32LB52-DevKit-LCD`) | `SF32LB52` (`SF32LB525UC6`, N16R8) | HCPU (`aapcs_vfp`) | FreeRTOS, bare-metal, RTX5 | 16 MiB MPI2 NOR XIP, 12–240 MHz HCLK, USART1 console |
 | **`nano`** (`SF32LB52-DevKit-Nano`) | `SF32LB52` (`SF32LB52JUD6`) | HCPU (`aapcs_vfp`) | bare-metal, FreeRTOS, RTX5 | HP SRAM execution, GPIO1 outputs or I²C1 on `PA41` and `PA42` |

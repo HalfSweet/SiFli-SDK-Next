@@ -8,6 +8,16 @@ build_type_test(
     target = ":ll_test_api",
 )
 
+platform(
+    name = "sf32lb58x_lcpu_platform",
+    constraint_values = [
+        "//components/soc/sf32lb58x",
+        "//components/soc:lcpu",
+        "//components/arch/arm:aapcs_soft",
+    ],
+    parents = ["//components/arch/arm:cortex_m33_base"],
+)
+
 ll_test(name = "ll_test")
 
 test_suite(
@@ -79,6 +89,7 @@ py_test(
         "//examples/sf32lb57_lcd_sdcard:firmware",
         "//examples/sf32lb57_lcd_sht30:firmware",
         "//examples/sf32lb57_lcd_spi:firmware",
+        "//examples/sf32lb58_core_coremark:firmware",
         "//examples/minimal:firmware",
         "//examples/mosaico_lvgl:firmware",
         "//examples/nano:firmware",

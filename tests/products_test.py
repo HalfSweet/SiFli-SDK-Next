@@ -61,6 +61,7 @@ class ProductsTest(unittest.TestCase):
             "sf32lb57_lcd_psram",
             "sf32lb57_lcd_rgb",
             "sf32lb57_lcd_sdcard",
+            "sf32lb58_core_coremark",
         ):
             with self.subTest(product=product):
                 boots_from_nor = product.startswith(("sf32lb57_lcd", "mosaico"))
@@ -569,6 +570,30 @@ class ProductsTest(unittest.TestCase):
                 "sf_aw9523_restore",
             ):
                 self.assertIsNotNone(table.get_symbol_by_name(name))
+
+    def test_sf32lb58_core_coremark(self):
+        plan, files = plan_and_files("sf32lb58_core_coremark")
+        app = plan["images"]["app"]
+        self.assertEqual(
+            (plan["soc"], plan["board"], plan["part"], plan["mode"]),
+            ("sf32lb58x", "sf32lb58-core", "sf32lb586vdd36", "sram"),
+        )
+        self.assertEqual((app["code"]["origin"], app["ram"]["origin"]), (0x00010000, 0x20010000))
+        self.assertEqual(app["clock_hz"], 48_000_000)
+        with files["app"].open("rb") as f:
+            elf = ELFFile(f)
+            syms = {s.name: s for s in elf.get_section_by_name(".symtab").iter_symbols()}
+            self.assertIn("sf58_psram_prepare", syms)
+            self.assertIn("sf58_psram_start", syms)
+            self.assertIn("sf_coremark_run", syms)
+            self.assertIn("LCPU2HCPU_IRQHandler", syms)
+            self.assertIn("CAN2_IRQHandler", syms)
+            self.assertIn("EXTDMA_IRQHandler", syms)
+            self.assertNotIn("HCPU2LCPU_IRQHandler", syms)
+            self.assertEqual(
+                {k: v["config"]["controller"] for k, v in app["instances"]["psram"].items()},
+                {"primary": "mpi1", "secondary": "mpi2"},
+            )
 
     def test_reject_swapped_images_and_missing_inputs(self):
         plan, files = plan_and_files("dual")

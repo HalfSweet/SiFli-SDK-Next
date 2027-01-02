@@ -10,6 +10,8 @@ def _ll_platforms(_settings, _attr):
             Label("//examples/direct:firmware_app_platform"),
             Label("//examples/dual:firmware_hcpu_platform"),
             Label("//examples/dual:firmware_lcpu_platform"),
+            Label("//examples/sf32lb58_core_coremark:firmware_app_platform"),
+            Label("//tests:sf32lb58x_lcpu_platform"),
         ]
     ]
 

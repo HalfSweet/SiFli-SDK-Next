@@ -11,9 +11,10 @@ Set exactly one of `part` and `board` in `product.yaml` as the project default. 
 | `board: sf32lb52-lcd` | SF32LB52-LCD profile with SF32LB525UC6 and the MPI2 NOR of the module | [SF32LB52-LCD test product](../tests/sf32lb52_lcd/product.yaml) |
 | `board: nano` | Nano profile with SF32LB52JUD6 and its SRAM layout | [Nano SHT30 application](../examples/nano_sht30/product.yaml) |
 | `board: sf32lb57-lcd` | Platform, part, board capabilities, storage and named bindings | [SHT30 application](../examples/sf32lb57_lcd_sht30/product.yaml) |
+| `board: sf32lb58-core` | SF32LB58-DevKit-Core profile with SF32LB586VDD36 and dual MPI1/MPI2 PSRAM | [CoreMark & PSRAM benchmark](../examples/sf32lb58_core_coremark/product.yaml) |
 | `board: mosaico` | Mosaico profile with SF32LB57EYBBN6 and the MPI3 NOR of the module | [LVGL application](../examples/mosaico_lvgl/product.yaml) |
 
-For a **part-only** product, choose a supported SF32LB52x or SF32LB57x part number. The SoC profile defines cores, ABIs, runtimes, SRAM views, handoff clocks and reservations. The image can use `app_entry` or a custom bare-metal entry. The [direct example](../examples/direct/main.c) supplies its own `sf_entry()`, initializes GPIO1 line 41 and routes `SF_GPIO` to `SF_PA41` in C. Use an SRAM loader that meets the handoff assumptions. NOR partitioning and board-specific PSRAM settings require a board profile.
+For a **part-only** product, choose a supported SF32LB52x, SF32LB57x or SF32LB58x part number. The SoC profile defines cores, ABIs, runtimes, SRAM views, handoff clocks and reservations. The image can use `app_entry` or a custom bare-metal entry. The [direct example](../examples/direct/main.c) supplies its own `sf_entry()`, initializes GPIO1 line 41 and routes `SF_GPIO` to `SF_PA41` in C. Use an SRAM loader that meets the handoff assumptions. NOR partitioning and board-specific PSRAM settings require a board profile.
 
 Use `sdk.py init` with `--part` to create a project from the minimal template. Implement `sf_app_main()` in the generated `main.c`.
 
@@ -70,6 +71,26 @@ The [pinmux52 example](../examples/pinmux52/) shows how to choose I²C1 routes i
 - Ordinary SF32LB57-LCD applications [execute from NOR by default](build-and-configuration.md#select-the-boot-mode). With `--mode sram`, the SoC supplies the HCPU application's [code and RAM ranges](flash-and-boot.md#how-the-ram-runner-works).
 - The [SoC profile](../components/soc/sf32lb57x/platform.yaml) provides `hcpu_mpu`, `mpi1`, `spi1`, `spi2` and `dma1_ch1` through `dma1_ch8`.
 - The [board profile](../components/boards/sf32lb57-lcd/board.yaml) adds the memory devices and logical outputs `red`, `green` and `blue`. The profile supplies USART1 at 1000000 baud for the [`console`](logging.md#uart-console) component. The [BSP](../components/boards/sf32lb57-lcd/) can also use the ROM console directly and supplies C helpers for I²C, LEDs, external SPI, [the digital microphone](audio.md#sf32lb57-lcd-microphone), [the SD socket](peripherals.md#sd-memory-cards), [QSPI and DPI displays](display.md) and PSRAM preparation.
+
+### `sf32lb58-core` — SF32LB58-DevKit-Core
+
+- **SoC / Part**: `SF32LB58x` / `SF32LB586VDD36` (SiP with dual 16 MiB x16 HPI PSRAM on `MPI1` and `MPI2`)
+- **Cores & ABIs**:
+  - **HCPU**: Cortex-M33 (`aapcs_vfp`, FPU + I-cache + D-cache, 12 MPU slots). Default handoff clock: 48 MHz; [adjustable from 12 to **240 MHz**](clock.md) at run time (`PCLK1 = 60 MHz`, `PCLK2 = 7.5 MHz` at 240 MHz). Supports `freertos`, `baremetal`, and `rtx5`.
+  - **LCPU**: Cortex-M33 (`aapcs_soft`, no FPU/SAU). Supports `baremetal`.
+- **Memory & Reservations**:
+  - `hp_itcm` (128 KiB C-Bus ITCM+RETM at `0x00010000`), available for zero-wait-state code placement via `sram.yaml`.
+  - `hp_sram` (`hpsys_ram`, 2.5 MiB at `0x20000000`, DMA masters `dmac1`, `extdma`, `lcdc`, `epic`, `ezip`), with `rom_scratch` (`+0`, 64 KiB, boot-only), `ipc` (`+0x1ff000`, 4 KiB) and `acpu_sram` (`+0x200000`, 512 KiB) reserved.
+  - `mpi1_psram` (16 MiB at `0x60000000`) and `mpi2_psram` (16 MiB at `0x62000000`), both 144 MHz DDR (`DLL2 = 288 MHz`; `sf58_psram` also supports 168 MHz DDR / `DLL2 = 336 MHz`) x16 HPI PSRAM, supporting independent write-back and uncached DMA pools.
+- **Execution**: Volatile SRAM/ITCM execution via SWD debugger (`sram.yaml` maps CoreMark hot code into `hp_itcm`).
+- **Console**: USART1 on PA31 (TXD) and PA32 (RXD) at 1,000,000 baud via the onboard CH342K USB-UART0.
+
+| Target | Entry point | Wiring & Ownership |
+| --- | --- | --- |
+| [`:psram`](../components/boards/sf32lb58-core/psram.c) | `app_entry` hook | Enables the board's external 1.8 V SiP rail via `PBR0`, locks HCLK at 240 MHz via `sf58_psram_prepare()`, and initializes `MPI1` and/or `MPI2` 16 MiB x16 HPI PSRAM. |
+| [`:console`](../components/boards/sf32lb58-core/console.h) | `sf32lb58_core_console_open(&uart)` | Routes PA31/PA32 and opens USART1 at 1 Mbaud, 8N1. |
+| [`:runner`](../components/boards/sf32lb58-core/runner.h) | `sf32lb58_core_runner_console()` | Connects `sf_log_write` and `printf` to USART1 and emits `SF32LB58-CORE PASS/FAIL` markers. |
+| [`:i2c`](../components/boards/sf32lb58-core/i2c.h) | `sf32lb58_core_touch_i2c_open(&bus)` | Routes I²C4 on PA60 (SCL) and PA59 (SDA) at 400 kHz. |
 
 ### `mosaico` — SF32LB57 core board
 
@@ -181,9 +202,10 @@ sdk.py silicon SF32LB57x --part SF32LB57GYD7N6 --json
 | --- | --- |
 | `sf32lb52x` (`hcpu`) | 33 `ll_*.h` peripheral headers + 28 `regs/*.h` definitions (`aes`, `atim`, `audcodec`, `audprc`, `btim`, `crc`, `dmac`, `efuse`, `extdma`, `ezip`, `gpadc`, `gpio`, `gpio_ex`, `gptim`, `hpsys_aon`, `hpsys_cfg`, `i2c`, `i2s`, `lcdc`, `lptim`, `mpi`, `pdm`, `pinmux`, `pmuc`, `ptc`, `rcc`, `rng`, `rtc`, `sdmmc`, `spi`, `tsen`, `usart`, `wdt`) |
 | `sf32lb57x` (`hcpu` & `lcpu`) | 31 `ll_*.h` peripheral headers + 36 `regs/*.h` definitions (no `extdma` and `tsen`, adds `gpdma`, `bt_mac`, `bt_phy`, `bt_rfc`, `lpsys_aon`, `lpsys_cfg`, `lpsys_rcc`, `mailbox1`, `mailbox2`, `patch`, `ptm`, `ATIM2`, `MPI3`, `SDMMC2`, `I2S2`, `PDM2`) |
+| `sf32lb58x` (`hcpu` & `lcpu`) | 28 `ll_*.h` peripheral headers + 42 `regs/*.h` definitions (adds `ll_dsi.h`, `ll_epic.h`, `ll_sdhci.h`, `MPI1`–`MPI4`, `DMAC1`/`DMAC2`, `EXTDMA`, `EZIP`, `LCDC1`, `USBC`) |
 | `common/` | Shared inline helpers for `btim`, `cmsis_utils`, `crc`, `gpt`, `lptim`, and `usart` |
 
-All public `ll_*.h` headers are cross-compiled together with `-Werror` across `sf32lb52x` HCPU, `sf32lb57x` HCPU, and `sf32lb57x` LCPU by `//tests:ll_test`.
+All public `ll_*.h` headers are cross-compiled together with `-Werror` across `sf32lb52x` HCPU, `sf32lb57x` HCPU, `sf32lb57x` LCPU, `sf32lb58x` HCPU, and `sf32lb58x` LCPU by `//tests:ll_test`.
 
 ---
 
@@ -191,8 +213,8 @@ All public `ll_*.h` headers are cross-compiled together with `-Werror` across `s
 
 `//components/cmsis` wraps the [project's CMSIS source](build-and-configuration.md#third-party-sources) (`@cmsis_core`, version **6.4.0** by default). The [CMSIS BUILD file](../components/cmsis/cmsis.BUILD.bazel) also exposes the RTOS2 headers and SysTick source for RTX5 and the semihost interface for QEMU. The SDK supplies two device headers.
 
-- `components/cmsis/cm33.h`: Configures `core_cm33.h` (and `armv7m_cachel1.h` on `sf32lb57x` HCPU) with per-target feature defines (`SF_CM33_REV`, `SF_CM33_FPU`, `SF_CM33_SAU`, `SF_CM33_ICACHE`, `SF_CM33_DCACHE`), `__VTOR_PRESENT=1`, `__NVIC_PRIO_BITS=3`, `__MPU_PRESENT=1`, `__DSP_PRESENT=1`, and `SystemCoreClock`, which reads the [present HCLK](clock.md#read-a-clock).
-- `components/cmsis/device_irqs.h`: X-macro IRQ tables (`SF_IRQ`, `SF_UNUSED_IRQS`) covering external IRQs `0..239` for `SF32LB52X` HCPU, `SF32LB57X` HCPU, `SF32LB57X` LCPU, and `mps2_an505`.
+- `components/cmsis/cm33.h`: Configures `core_cm33.h` (and `armv7m_cachel1.h` on targets with `SF_CM33_ICACHE`/`SF_CM33_DCACHE`, covering `sf32lb52x` HCPU, `sf32lb57x` HCPU, and `sf32lb58x` HCPU/LCPU) with per-target feature defines (`SF_CM33_REV`, `SF_CM33_FPU`, `SF_CM33_SAU`, `SF_CM33_ICACHE`, `SF_CM33_DCACHE`), `__VTOR_PRESENT=1`, `__NVIC_PRIO_BITS=3`, `__MPU_PRESENT=1`, `__DSP_PRESENT=1`, and `SystemCoreClock`, which reads the [present HCLK](clock.md#read-a-clock).
+- `components/cmsis/device_irqs.h`: X-macro IRQ tables (`SF_IRQ`, `SF_UNUSED_IRQS`) covering external IRQs `0..239` for `SF32LB52X` HCPU, `SF32LB57X` HCPU, `SF32LB57X` LCPU, `SF32LB58X` HCPU, `SF32LB58X` LCPU, and `mps2_an505`.
 
 ---
 
@@ -264,4 +286,4 @@ To exercise both clients without hardware, run `bazel test //tests:sf32lb57_lcd_
 
 ## Clocks (`//components/clock`)
 
-HCLK starts at the handoff clock of the core, 48 MHz on the HCPUs. Applications of SF32LB52 and SF32LB57 change it at run time with `sf_clock_set_hclk()`. See [Clocks](clock.md) for the rates, the behavior of the drivers and the steps for another chip.
+HCLK starts at the handoff clock of the core, 48 MHz on the HCPUs. Applications of SF32LB52, SF32LB57 and SF32LB58 change it at run time with `sf_clock_set_hclk()`. See [Clocks](clock.md) for the rates, the behavior of the drivers and the steps for another chip.

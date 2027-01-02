@@ -31,8 +31,9 @@ Add `@sifli_sdk//components/clock` to the `deps` of the library. Every firmware 
 | `SF_CLOCK_PCLK2` | LPTIM with `SF_LPTIM_PCLK2` |
 | `SF_CLOCK_PERI` | UART, SPI and I²C. 48 MHz from the crystal at any HCLK |
 | `SF_CLOCK_DLL2` | Boot NOR and PSRAM. `0` while it is off |
+| `SF_CLOCK_DLL3` | Auxiliary DLL on SF32LB58x (MPI3/MPI4/LCDC). `0` while it is off |
 
-GPTIM2 and BTIM2 have a fixed clock as well, 24 MHz on SF32LB52 and 48 MHz on SF32LB57. `SystemCoreClock` and FreeRTOS's `configCPU_CLOCK_HZ` read `SF_CLOCK_HCLK`.
+GPTIM2 and BTIM2 have a fixed clock on SF32LB52 (24 MHz) and SF32LB57 (48 MHz); on SF32LB58 both GPTIM1/2 and BTIM1/2 follow `SF_CLOCK_PCLK1`. `SystemCoreClock` and FreeRTOS's `configCPU_CLOCK_HZ` read `SF_CLOCK_HCLK`.
 
 ## Change HCLK
 
@@ -43,6 +44,8 @@ GPTIM2 and BTIM2 have a fixed clock as well, 24 MHz on SF32LB52 and 48 MHz on SF
 | 12, 24, 48 MHz | Crystal | HCLK | HCLK / 16 | S0 |
 | 72, 96, 120, 144 MHz | DLL1 | HCLK / 2 | HCLK / 64 | S0 |
 | 168, 192, 216, 240 MHz | DLL1 | HCLK / 2 | HCLK / 64 | S1 |
+
+SF32LB58 supports the same 12–240 MHz HCLK points on a fixed HPSYS LDO rail (`PCLK1 = HCLK / 2` at 72–120 MHz, `HCLK / 4` at 144–240 MHz; `PCLK2 = HCLK / 16` on HXT48 and `HCLK / 32` on DLL1).
 
 The driver raises the supply before a faster clock and lowers it after a slower one. It takes the voltage from the factory trim of the chip. The RTOS tick keeps its period.
 
@@ -128,7 +131,7 @@ There is no user count. The SDK drivers follow one rule: open turns the clock on
 
 Call the same three functions in your own driver, and let only one driver switch a gate.
 
-## Share DLL2
+## Share DLL2 and DLL3
 
 DLL2 feeds several devices, so its users share one rate:
 
@@ -136,7 +139,7 @@ DLL2 feeds several devices, so its users share one rate:
 sf_err_t err = sf_clock_acquire(SF_CLOCK_DLL2, 288000000);
 ```
 
-The first user starts it. Another user of the same rate shares it, and a request for a different rate returns `SF_ERR_BUSY`. `sf_clock_release` stops it after the last user, unless the boot NOR runs from it. In an XIP image it always does: [BL2](flash-and-boot.md#bl2-bootloader-componentsbootloader) runs the NOR from DLL2 at 288 MHz, so that HCLK can change while code executes from the NOR.
+The first user starts it. Another user of the same rate shares it, and a request for a different rate returns `SF_ERR_BUSY`. `sf_clock_release` stops it after the last user, unless the boot NOR runs from it. In an XIP image it always does: [BL2](flash-and-boot.md#bl2-bootloader-componentsbootloader) runs the NOR from DLL2 at 288 MHz, so that HCLK can change while code executes from the NOR. On SF32LB58x, DLL2 supports up to 336 MHz (168 MHz DDR PSRAM), and `SF_CLOCK_DLL3` uses the same reference-counted acquire/release interface up to 288 MHz.
 
 ## Support another chip
 

@@ -74,6 +74,7 @@ class ConfigTests(unittest.TestCase):
             ("nano", None, {"nano/board.yaml"}),
             ("sf32lb57_lcd", None, {"sf32lb57-lcd/board.yaml", "sf32lb57-lcd/ptab.yaml"}),
             ("sf32lb57_lcd", "sram", {"sf32lb57-lcd/board.yaml"}),
+            ("sf32lb58_core_coremark", None, {"sf32lb58-core/board.yaml"}),
             ("minimal", None, set()),
         ):
             with self.subTest(product=product, mode=mode):
@@ -91,6 +92,7 @@ class ConfigTests(unittest.TestCase):
             ("sf32lb520u36", "sf32lb52x", "SF32LB52x"),
             ("SF32LB57GYD7N6", "sf32lb57x", "SF32LB57x"),
             ("SF32BPRTUN3N6", "sf32lb57x", "SF32LB57x"),
+            ("SF32LB586VDD36", "sf32lb58x", "SF32LB58x"),
         ):
             with self.subTest(part=part):
                 result = Resolver().resolve(path, {**data, "part": part})

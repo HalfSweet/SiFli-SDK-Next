@@ -1,0 +1,9 @@
+# Execute CoreMark from dedicated C-Bus ITCM+RETM (0x00010000, 128 KiB, zero wait state)
+# with data/stack in HPSYS SRAM (0x20010000), eliminating S-Bus instruction/data contention.
+format: 1
+bundle_size: 0x20000
+images:
+  app:
+    slot: {offset: 0x0, size: 0x20000}
+    code: {region: hp_itcm, offset: 0x0, size: 0x20000}
+    ram:  {region: hp_sram, offset: 0x10000, size: 0x30000}
