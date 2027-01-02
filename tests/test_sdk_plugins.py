@@ -333,6 +333,25 @@ class ExtensionTests(unittest.TestCase):
         with self.assertRaisesRegex(sdk.UsageError, "Circular"):
             sdk.expand_file_arguments(["@" + str(options)])
 
+    def test_required_option_is_enforced(self):
+        self.write(
+            "project/sdk_ext.py",
+            """
+            EXTENSION_API_VERSION = 2
+
+            def register(registry):
+                registry.command(
+                    "need-out",
+                    lambda ctx, output: print(output),
+                    options=[{"names": ["-o", "--output"], "required": True}],
+                )
+            """,
+        )
+        _, err = self.invoke("need-out", expected=2)
+        self.assertIn("--output", err)
+        out, _ = self.invoke("need-out", "-o", "result.bin")
+        self.assertEqual(out, "result.bin\n")
+
     def test_test_runner_status_is_not_discarded(self):
         with patch("sdk_test.cli.run_tests", return_value=1) as run:
             self.invoke("test", "run", "--no-build", "--param", "mode=a=b", expected=1)
